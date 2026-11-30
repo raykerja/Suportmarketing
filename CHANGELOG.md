@@ -1,3 +1,9 @@
+VERSION: belum dirilis (Halaman 5. Rekap RAB 2026-2027, branch fitur/rekap-rab-2026-2027)
+DATE: 2026-11-30
+
+ADDED: Sub halaman "5. Rekap RAB 2026-2027" di menu Client Aktif, hanya baca: data client dan PIC dari database portal; folder, preview, checklist (RAB sudah dibuat), status, dan perbandingan total kontrak dari spreadsheet yang diisi bot rekap-rab. Aksi Edge Function `rab2627_data` (admin semua client; staf hanya client yang PIC Admin-nya dia).
+NOTES: BELUM LIVE. Belum deploy Edge Function dan belum ada secret `RAB2627_SHEET_ID` / `RAB2627_GOOGLE_SA`. Tidak ada migrasi database. Diuji sintaks dan browser dengan data tiruan; belum diuji login asli, koneksi Google, maupun tampilan HP. Link folder baru muncul setelah bot mencatat berkas di folder itu.
+
 VERSION: 0.9.58 (Fix: Dashboard Workplan melebar penuh di monitor besar)
 DATE: 2026-11-07
 

@@ -421,3 +421,28 @@ th { color: var(--ray-muted); background: #f7faff; }
   .wpd-period { justify-content: center; }
   .wpd-detail-list > div { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* 5. Rekap RAB 2026-2027: tabel dua tingkat; prefix #workspace #rab-2627 agar menang atas aturan global input */
+#workspace #rab-2627 .ac-table { min-width: 1700px; border-collapse: collapse; }
+#workspace #rab-2627 .ac-table th, #workspace #rab-2627 .ac-table td { border: 1px solid #dbe5f3; padding: 8px 7px; vertical-align: middle; }
+#workspace #rab-2627 .ac-table thead th { white-space: normal; height: 38px; }
+#workspace #rab-2627 .ac-table thead tr:nth-child(2) th { top: 38px; }
+#workspace #rab-2627 .ac-table thead th[rowspan] { z-index: 2; }
+#workspace #rab-2627 .r27-center { text-align: center; }
+#workspace #rab-2627 .r27-name { font-weight: 700; min-width: 170px; }
+#workspace #rab-2627 .r27-view { padding: 5px 12px; font-size: 12px; min-height: 0; margin: 2px; }
+#workspace #rab-2627 input[type="checkbox"] { display: block; width: 18px; height: 18px; min-height: 0; margin: 0 auto; }
+#workspace #rab-2627 .r27-badge { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+#workspace #rab-2627 .r27-badge.g { background: #e3f5e8; color: #1d6b34; }
+#workspace #rab-2627 .r27-badge.y { background: #fff3d4; color: #8a5b00; }
+#workspace #rab-2627 .r27-badge.r { background: #fde5e3; color: #a42a20; }
+#workspace #rab-2627 .r27-badge.n { background: #eef1f5; color: #5b6675; }
+#workspace #rab-2627 .r27-stale { display: block; color: #a42a20; margin-top: 3px; }
+#workspace #rab-2627 .r27-compare { display: grid; grid-template-columns: auto auto; gap: 2px 8px; white-space: nowrap; font-size: 12.5px; }
+#workspace #rab-2627 .r27-compare b { text-align: right; }
+#workspace #rab-2627 .r27-compare .up { color: #1d6b34; }
+#workspace #rab-2627 .r27-compare .down { color: #a42a20; }
+#rab2627-preview { width: min(1100px, 94vw); height: 88vh; padding: 14px; border: 1px solid #dbe5f3; border-radius: 14px; }
+#rab2627-preview[open] { display: flex; flex-direction: column; }
+#rab2627-preview .r27-preview-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#rab2627-preview iframe { flex: 1; width: 100%; border: 0; }

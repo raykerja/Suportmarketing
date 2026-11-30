@@ -96,6 +96,7 @@ function showWorkspace(user) {
     rabRecapCache = []; editingRabRecap = null; $('#rab-recap-list').textContent = ''; $('#rab-recap-admin').hidden = true;
     activeClients = []; picAliases = []; memberOptions = []; priceRows = []; priceLoaded = false; showDbView('target'); renderActiveClients(); publishActiveClients(); picVisitRows = []; publishPicVisits(); publishOffers([], []);
     repitchRows = []; repitchLoaded = false; repitchError = ''; renderRepitch();
+    rab2627Instance?.reset();
     visitCache = []; $('#visit-list').textContent = ''; $('#visit-saved').innerHTML = '<option value="">Pilih kunjungan</option>';
     publishVisitSnapshot();
     expenseCache = []; $('#expense-list').textContent = '';
@@ -161,7 +162,7 @@ $('#setup-form').addEventListener('submit', async (event) => {
   showWorkspace(currentUser);
 });
 
-const activeClientTabs = new Set(['clients', 'pic-visits', 'client-progress', 'repitch']);
+const activeClientTabs = new Set(['clients', 'pic-visits', 'client-progress', 'repitch', 'rab-2627']);
 const salesTabs = new Set(['visits', 'progress']);
 const pipelineTabs = new Set(['research', 'review', 'letters', 'manual-offer', 'price-simulation']);
 const databaseTabs = new Set(['leads']);
@@ -238,6 +239,7 @@ function activateTab(tab, record = true) {
   if (tab === 'manual-offer') loadOffers();
   if (tab === 'price-simulation') { if (!priceLoaded) loadPrices(); else renderSimTable(); }
   if (tab === 'repitch') { if (!repitchLoaded) loadRepitch(); else renderRepitch(); }
+  if (tab === 'rab-2627') rab2627Page()?.open();
   if (tab === 'rab-recap' || tab === 'rab-recap-summary' || tab === 'rab-recap-luar') loadRabRecap();
   if (tab === 'dashboard') renderWorkplanDashboard();
   if (tab === 'offer-recap') renderOfferRecap();
@@ -430,6 +432,7 @@ async function loadActiveClients() {
   } else visitStats = [];
   renderActiveClients();
   publishActiveClients();
+  if (!$('#rab-2627').hidden) rab2627Page()?.render();
 }
 function fillSelect(sel, label, values, keep) {
   const el = $(sel);
@@ -905,6 +908,21 @@ function renderRepitch() {
     return `<tr><td class="num">${esc(r.source_no)}</td><td>${esc(r.nama_client)}</td><td>${esc(r.cabang)}</td><td>${esc(r.admin_raw)}</td><td><label class="ac-check"><input type="checkbox" data-repitch-id="${esc(r.id)}" ${checked}> Sudah dibuat${marker}</label></td></tr>`;
   }).join('') : `<tr><td colspan="5" class="hint">${repitchLoaded ? 'Tidak ada client yang cocok. Jika akun ini seharusnya jadi PIC Admin client tertentu, hubungi admin untuk memeriksa pemetaan PIC.' : ''}</td></tr>`}</tbody>`;
   $('#repitch-summary').innerHTML = `<div><strong>${done}</strong><small>Sudah dibuatkan penawaran</small></div><div><strong>${total - done}</strong><small>Belum</small></div><div><strong>${total}</strong><small>Total client</small></div><div><strong>${pct}%</strong><small>Progres</small></div>`;
+}
+// 5. Rekap RAB 2026-2027 (tampilan di rab-2627.js). Dibuat saat pertama dibutuhkan.
+var rab2627Instance;
+function rab2627Page() {
+  if (!rab2627Instance && window.RayRab2627) rab2627Instance = window.RayRab2627.createPage({
+    userId: () => currentUser?.id || null,
+    clientsReady: () => activeClientLoaded,
+    clients: () => (isAdmin() ? activeClients.filter((r) => r.status === 'aktif') : myRepitchClients()),
+    loadBot: async () => {
+      const { data, error } = await invokeFn('marketing', { body: { action: 'rab2627_data' } });
+      if (error) return { error: error.message };
+      return data?.ok ? { data: data.clients } : { error: data?.error || 'Jawaban server tidak dikenal' };
+    }
+  });
+  return rab2627Instance;
 }
 $('#repitch-search').addEventListener('input', renderRepitch);
 $('#repitch-pic').addEventListener('input', renderRepitch);

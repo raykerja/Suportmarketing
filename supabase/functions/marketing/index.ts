@@ -208,6 +208,84 @@ async function searchMarketing(query: string, ownerId: string, isAdmin: boolean)
   return out.map(({ searchText: _searchText, ...source }) => source);
 }
 
+// ---- Rekap RAB 2026-2027: membaca spreadsheet hasil bot rekap-rab (hanya baca). ID dan kunci hanya di secret server.
+const rabSheetId = Deno.env.get('RAB2627_SHEET_ID') || '';
+const rabGoogleKey = Deno.env.get('RAB2627_GOOGLE_SA') || '';
+const rabClientKey = (name: unknown) => String(name ?? '').toUpperCase().replace(/&/g, ' DAN ').replace(/[^A-Z0-9]+/g, '');
+const base64Url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function googleSheetsToken() {
+  const key = JSON.parse(rabGoogleKey);
+  const encode = (value: unknown) => base64Url(new TextEncoder().encode(JSON.stringify(value)));
+  const now = Math.floor(Date.now() / 1000);
+  const unsigned = `${encode({ alg: 'RS256', typ: 'JWT' })}.${encode({ iss: key.client_email, scope: 'https://www.googleapis.com/auth/spreadsheets.readonly', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 600 })}`;
+  const der = Uint8Array.from(atob(String(key.private_key).replace(/-----[^-]+-----|\s/g, '')), (c) => c.charCodeAt(0));
+  const signer = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const signature = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', signer, new TextEncoder().encode(unsigned)));
+  const result = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', signal: AbortSignal.timeout(20000),
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${unsigned}.${base64Url(signature)}` }) });
+  const out = await result.json().catch(() => ({}));
+  if (!result.ok || !out.access_token) throw new Error('Login Google ditolak');
+  return String(out.access_token);
+}
+// Admin: semua client aktif. Staf: hanya client yang PIC Admin-nya dipetakan ke akunnya (pola akses halaman 4).
+async function rabClients(ownerId: string, isAdmin: boolean): Promise<{ id: string; nama_client: string }[]> {
+  let ids: string[] | null = null;
+  if (!isAdmin) {
+    const { data: aliases, error } = await admin.from('marketing_pic_aliases').select('alias').eq('user_id', ownerId).eq('pic_role', 'admin');
+    if (error) throw new Error('Pemetaan PIC gagal dibaca');
+    if (!aliases?.length) return [];
+    const { data: pics, error: picError } = await admin.from('marketing_client_pics').select('client_id').eq('pic_role', 'admin').in('alias', aliases.map((a) => a.alias));
+    if (picError) throw new Error('Relasi PIC gagal dibaca');
+    ids = [...new Set((pics || []).map((row) => String(row.client_id)))];
+    if (!ids.length) return [];
+  }
+  let query = admin.from('marketing_clients').select('id,nama_client').eq('status', 'aktif').limit(2000);
+  if (ids) query = query.in('id', ids);
+  const { data, error } = await query;
+  if (error) throw new Error('Client gagal dibaca');
+  return (data || []) as { id: string; nama_client: string }[];
+}
+async function rab2627Data(ownerId: string, isAdmin: boolean) {
+  const clients = await rabClients(ownerId, isAdmin);
+  if (!clients.length) return {};
+  const token = await googleSheetsToken();
+  // baris 4-483 saja: blok anggaran internal di bawah tabel tidak pernah dibaca
+  const ranges = ["'2026'!A4:BC483", "'2027'!A4:BC483", "'STATUS BOT'!A2:L2000"];
+  const params = new URLSearchParams(ranges.map((r) => ['ranges', r]));
+  params.set('valueRenderOption', 'UNFORMATTED_VALUE');
+  const result = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(rabSheetId)}/values:batchGet?${params}`,
+    { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30000) });
+  if (!result.ok) throw new Error(`Spreadsheet rekap tidak terbaca (HTTP ${result.status})`);
+  const [rows2026, rows2027, statusRows] = ((await result.json()).valueRanges || []).map((v: { values?: unknown[][] }) => v.values || []);
+  type Year = { rows: Record<string, unknown>[]; files: Record<string, unknown>[] };
+  const out: Record<string, Record<string, Year>> = {};
+  const byName = new Map<string, string[]>();
+  // kunci nama dihitung dari SEMUA client aktif agar nama ganda tidak bocor ke staf yang hanya memegang salah satunya
+  const { data: everyClient, error: everyError } = await admin.from('marketing_clients').select('id,nama_client').eq('status', 'aktif').limit(2000);
+  if (everyError) throw new Error('Client gagal dibaca');
+  for (const c of everyClient || []) byName.set(rabClientKey(c.nama_client), [...(byName.get(rabClientKey(c.nama_client)) || []), String(c.id)]);
+  const allowed = new Set(clients.map((c) => String(c.id)));
+  const slot = (name: unknown, year: string): Year | null => {
+    const ids = byName.get(rabClientKey(name));
+    if (!ids || ids.length !== 1 || !allowed.has(ids[0])) return null; // nama ganda tidak ditebak
+    out[ids[0]] ||= {};
+    return (out[ids[0]][year] ||= { rows: [], files: [] });
+  };
+  const text = (v: unknown) => String(v ?? '').replace(/^'/, '');
+  for (const [year, rows] of [['2026', rows2026], ['2027', rows2027]] as [string, unknown[][]][]) {
+    for (const r of rows || []) { // indeks kolom: B=1 D=3 E=4 F=5 BC=54
+      if (!r[1] || !r[3]) continue;
+      slot(r[1], year)?.rows.push({ komoditas: text(r[5]), link: text(r[3]), checked: r[4] === true,
+        totalKontrak: typeof r[54] === 'number' ? r[54] : null });
+    }
+  }
+  for (const r of statusRows || []) { // A id, B klien, C tahun, E nama, F link, G folder, H status
+    if (!r[0] || !r[1]) continue;
+    slot(r[1], text(r[2]))?.files.push({ name: text(r[4]), link: text(r[5]), folder: text(r[6]), status: text(r[7]) });
+  }
+  return out;
+}
+
 Deno.serve(async (request) => {
   const origin = request.headers.get('origin') || '';
   if (request.method === 'OPTIONS') return response({}, allowedOrigins.has(origin) ? 204 : 403, origin);
@@ -344,6 +422,15 @@ Deno.serve(async (request) => {
       ? await admin.from('marketing_members').select('user_id,email,display_name,role,drive_folder_url,active').order('created_at')
       : { data: [], error: null };
     return error ? response({ error: 'Pengaturan gagal dibaca' }, 500, origin) : response({ ok: true, self: membership, members, ai_ready: !!aiApiKey }, 200, origin);
+  }
+  if (data.action === 'rab2627_data') {
+    if (!rabSheetId || !rabGoogleKey) return response({ error: 'Sambungan spreadsheet rekap belum diatur di server' }, 503, origin);
+    try {
+      return response({ ok: true, clients: await rab2627Data(membership.user_id, membership.role === 'admin') }, 200, origin);
+    } catch (e) {
+      console.error('rab2627_data', e instanceof Error ? e.message : e);
+      return response({ error: 'Data rekap RAB belum dapat dibaca' }, 502, origin);
+    }
   }
   if (data.action === 'ai_search') {
     const query = String(data.query || '').trim();
