@@ -1,3 +1,8 @@
+VERSION: 2026-12-01 (Pengajuan: kolom PIC Admin)
+DATE: 2026-12-01
+CHANGED: Tabel Pengajuan & Transaksi mendapat kolom PIC Admin di sebelah kiri Keterangan perpanjangan (di HP tampil di dalam kartu lokasi).
+NOTES: Hanya perubahan web. Uji tampilan tiruan 29/29. Belum dicoba di situs aktif dengan login asli.
+
 VERSION: 2026-12-01 (Baris Putus kontrak ditandai merah)
 DATE: 2026-12-01
 CHANGED: Di Rekap RAB 2026-2027 dan Pengajuan & Transaksi, baris berketerangan Putus kontrak berlatar merah muda dengan garis merah (di HP: kartu berbingkai merah).

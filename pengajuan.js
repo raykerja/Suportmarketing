@@ -57,6 +57,7 @@
         : info.note ? `<small>${esc(info.note)}</small>` : '';
       return `<tr class="pj-${row?.keterangan || 'kosong'}"><td class="num">${esc(client.source_no ?? number)}</td>`
         + `<td class="pj-lokasi"><strong>${esc(client.nama_client)}</strong><small>${esc([client.cabang, client.korlap_raw && 'Korlap: ' + client.korlap_raw].filter(Boolean).join(' · '))}</small></td>`
+        + `<td class="pj-admin" data-label="PIC Admin">${esc(client.admin_raw || '-')}</td>`
         + `<td data-label="Keterangan perpanjangan"><select data-pj-keterangan="${id}" aria-label="Keterangan perpanjangan ${esc(client.nama_client)}"${off}>${options(KETERANGAN, row?.keterangan, 'Belum diisi')}</select></td>`
         + `<td data-label="Metode perpanjangan">${metode}</td><td class="pj-note">${note}</td></tr>`;
     }
@@ -90,8 +91,8 @@
       statusEl.textContent = deps.error() || (deps.ready() ? `Menampilkan ${rows.length} lokasi. Pilihan tersimpan otomatis.` : 'Memuat lokasi…');
       statusEl.classList.toggle('error', !!deps.error());
       const empty = !deps.ready() ? '' : mine.length ? 'Tidak ada lokasi yang cocok.' : 'Belum ada lokasi untuk akun ini. Hubungi admin untuk memeriksa pembagian korlap.';
-      $('#pj-table').innerHTML = '<thead><tr><th>No</th><th>Lokasi</th><th>Keterangan perpanjangan</th><th>Metode perpanjangan</th><th>Terakhir diubah</th></tr></thead>'
-        + `<tbody>${rows.map((c, i) => line(c, i + 1)).join('') || `<tr><td colspan="5" class="hint pj-empty">${empty}</td></tr>`}</tbody>`;
+      $('#pj-table').innerHTML = '<thead><tr><th>No</th><th>Lokasi</th><th>PIC Admin</th><th>Keterangan perpanjangan</th><th>Metode perpanjangan</th><th>Terakhir diubah</th></tr></thead>'
+        + `<tbody>${rows.map((c, i) => line(c, i + 1)).join('') || `<tr><td colspan="6" class="hint pj-empty">${empty}</td></tr>`}</tbody>`;
     }
 
     async function save(clientId, keterangan, metode) {
