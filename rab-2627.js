@@ -162,7 +162,9 @@
         + '<th rowspan="2">Rekap perbandingan<br><small>total kontrak</small></th><th rowspan="2">PIC Admin</th><th rowspan="2">PIC Lapangan</th><th rowspan="2">PIC User</th>'
         + '<th rowspan="2">Keterangan perpanjangan</th><th rowspan="2">Metode perpanjangan</th></tr>'
         + `<tr>${sub}${sub}</tr></thead>`;
-      const body = rows.map((r, i) => `<tr><td class="num">${esc(r.client.source_no ?? i + 1)}</td><td class="r27-name">${esc(r.client.nama_client)}</td>${yearCells(r, '2026')}${yearCells(r, '2027')}`
+      // baris putus kontrak ditandai merah
+      const mark = (r) => (deps.renewalLoaded() && !deps.renewalError() && deps.renewal(r.client.id)?.putus ? ' class="r27-putus"' : '');
+      const body = rows.map((r, i) => `<tr${mark(r)}><td class="num">${esc(r.client.source_no ?? i + 1)}</td><td class="r27-name">${esc(r.client.nama_client)}</td>${yearCells(r, '2026')}${yearCells(r, '2027')}`
         + `<td>${compareCell(r)}</td><td>${esc(r.client.admin_raw || '-')}</td><td>${esc(r.client.korlap_raw || '-')}</td><td>${esc(r.client.pic_user || '-')}</td>${renewalCells(r)}</tr>`).join('');
       $('#rab2627-table').innerHTML = head + `<tbody>${body || `<tr><td colspan="14" class="hint">${deps.clientsReady() ? 'Tidak ada lokasi yang cocok.' : ''}</td></tr>`}</tbody>`;
     }

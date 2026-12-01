@@ -11,6 +11,7 @@
     const keterangan = KETERANGAN[row?.keterangan] || '';
     return {
       keterangan,
+      putus: row?.keterangan === 'putus',
       metode: row?.keterangan === 'perpanjangan' ? (METODE[row.metode] || '') : '',
       needsMethod: row?.keterangan === 'perpanjangan' && !METODE[row.metode],
       note: keterangan ? [row.updated_by_name, when(row.updated_at)].filter(Boolean).join(' · ') : ''

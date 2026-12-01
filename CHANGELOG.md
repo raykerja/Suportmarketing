@@ -1,3 +1,8 @@
+VERSION: 2026-12-01 (Baris Putus kontrak ditandai merah)
+DATE: 2026-12-01
+CHANGED: Di Rekap RAB 2026-2027 dan Pengajuan & Transaksi, baris berketerangan Putus kontrak berlatar merah muda dengan garis merah (di HP: kartu berbingkai merah).
+NOTES: Hanya perubahan web. Uji tampilan tiruan 28/28. Belum dicoba di situs aktif dengan login asli.
+
 VERSION: 2026-12-01 (Akses khusus Rekap RAB dan Pengajuan per akun)
 DATE: 2026-12-01
 ADDED: Kolom `marketing_members.akses_khusus_rab` (migrasi `20261201_marketing_renewals_akses_khusus.sql`): staf bertanda ini mendapat menu Rekap RAB dan Pengajuan & Transaksi, hanya untuk lokasi yang PIC Admin/Korlap-nya akun tersebut; tidak mendapat hak admin. Tanda hanya diisi lewat database.

@@ -473,3 +473,10 @@ th { color: var(--ray-muted); background: #f7faff; }
   #workspace #pengajuan td[data-label]::before { content: attr(data-label); display: block; font-size: 11.5px; font-weight: 700; color: #55657d; margin-bottom: 4px; }
   #workspace #pengajuan td.pj-note:empty { display: none; }
 }
+/* Putus kontrak: seluruh baris bergaris merah */
+#workspace #rab-2627 .ac-table tbody tr.r27-putus td,
+#workspace #pengajuan .ac-table tbody tr.pj-putus td { background: #fde5e3; border-top: 2px solid #c0392b; border-bottom: 2px solid #c0392b; }
+@media (max-width: 760px) {
+  #workspace #pengajuan .ac-table tbody tr.pj-putus { background: #fde5e3; border: 2px solid #c0392b; border-left-width: 5px; }
+  #workspace #pengajuan .ac-table tbody tr.pj-putus td { border: 0; background: transparent; }
+}
