@@ -185,7 +185,7 @@ function showMobileHome() {
   $('#mobile-menu-home').classList.add('active');
 }
 function activateTab(tab, record = true) {
-  if (!$('#' + tab)?.classList.contains('panel') || (['dashboard', 'offer-recap', 'rab-recap-luar', 'rab-2627'].includes(tab) && !isAdmin())) tab = 'visits';
+  if (!$('#' + tab)?.classList.contains('panel') || (['dashboard', 'offer-recap', 'rab-recap-luar'].includes(tab) && !isAdmin()) || (tab === 'rab-2627' && !canRab())) tab = 'visits';
   $('#mobile-menu-home').classList.remove('active');
   if (tab === 'dashboard') { $('.hero').hidden = true; $('.ai-search-card').hidden = true; $('.tabs-main').hidden = true; }
   else { $('.tabs-main').hidden = false; if (isMobileViewport()) { $('.hero').hidden = true; $('.ai-search-card').hidden = true; } else { $('.hero').hidden = false; $('.ai-search-card').hidden = false; } }
@@ -398,6 +398,9 @@ let repitchLoaded = false;
 let repitchError = '';
 let changeLog = [];
 const isAdmin = () => currentMember?.role === 'admin';
+// pengecualian per akun (marketing_members.akses_khusus_rab): Rekap RAB + Pengajuan untuk lokasinya sendiri; RLS membatasi datanya
+const aksesKhusus = () => currentMember?.akses_khusus_rab === true;
+const canRab = () => isAdmin() || aksesKhusus();
 const picTokens = (row) => {
   const split = (raw) => (raw || '').split(',').flatMap((part) => (part.trim() === 'PAK TOHAR' ? ['PAK TOHAR'] : part.split(/\s+/))).filter(Boolean);
   return [...new Set([...split(row.korlap_raw), ...split(row.admin_raw)])];
@@ -487,9 +490,9 @@ function renderActiveClients() {
   $('#ac-dashboard').hidden = !admin;
   $('#settings-menu-dashboard').hidden = !admin;
   $('#settings-menu-offer-recap').hidden = !admin;
-  // Rekap RAB hanya untuk admin; Pengajuan & Transaksi untuk PIC Korlap (admin ikut bisa memantau)
-  $('[data-tab="rab-2627"]').hidden = !admin;
-  $('[data-tab="pengajuan"]').hidden = !(admin || picAliases.some((a) => a.pic_role === 'korlap' && a.user_id === currentUser?.id));
+  // Rekap RAB untuk admin; Pengajuan & Transaksi untuk PIC Korlap (admin ikut bisa memantau); plus akun berakses khusus
+  $('[data-tab="rab-2627"]').hidden = !canRab();
+  $('[data-tab="pengajuan"]').hidden = !(canRab() || picAliases.some((a) => a.pic_role === 'korlap' && a.user_id === currentUser?.id));
   if (!admin) { $('#ac-alias-card').hidden = true; $('#ac-history-card').hidden = true; }
   const uniq = (fn) => [...new Set(rows.map(fn).filter(Boolean))].sort();
   fillSelect('#ac-branch', 'Semua cabang', uniq((r) => r.cabang), $('#ac-branch').value);
@@ -921,7 +924,7 @@ function rab2627Page() {
   if (!rab2627Instance && window.RayRab2627) rab2627Instance = window.RayRab2627.createPage({
     userId: () => currentUser?.id || null,
     clientsReady: () => activeClientLoaded,
-    clients: () => (isAdmin() ? activeClients.filter((r) => r.status === 'aktif') : []),
+    clients: () => (canRab() ? activeClients.filter((r) => r.status === 'aktif') : []),
     renewal: (id) => window.RayPengajuan?.describe(renewalOf(id)),
     renewalError: () => renewalError,
     renewalLoaded: () => renewalLoaded,
@@ -947,7 +950,7 @@ function renewalOf(clientId) { return renewalRows.find((r) => r.client_id === cl
 function korlapsOf(clientId) { return korlapPics.filter((p) => p.client_id === clientId).map((p) => p.alias); }
 function korlapClients() {
   const live = activeClients.filter((r) => r.status === 'aktif');
-  if (isAdmin()) return live;
+  if (canRab()) return live; // akun berakses khusus: RLS hanya memberi lokasinya sendiri
   // dicocokkan lewat relasi PIC, bukan teks korlap_raw (nama PIC dua kata bisa terpecah)
   const mine = new Set(picAliases.filter((a) => a.pic_role === 'korlap' && a.user_id === currentUser?.id).map((a) => a.alias));
   return live.filter((r) => korlapsOf(r.id).some((alias) => mine.has(alias)));
@@ -978,7 +981,7 @@ function pengajuanPage() {
   if (!pengajuanInstance && window.RayPengajuan) pengajuanInstance = window.RayPengajuan.createPage({
     ready: () => activeClientLoaded && renewalLoaded,
     error: () => activeClientError || renewalError,
-    isAdmin, clients: korlapClients, korlaps: korlapsOf, renewal: renewalOf, save: saveRenewal,
+    isAdmin, special: aksesKhusus, clients: korlapClients, korlaps: korlapsOf, renewal: renewalOf, save: saveRenewal,
     reload: loadActiveClients
   });
   return pengajuanInstance;

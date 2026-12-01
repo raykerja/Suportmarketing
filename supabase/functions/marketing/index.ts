@@ -226,19 +226,33 @@ async function rabSheetValues() {
     folders: (out.folders || []) as RabFolder[], folderError: String(out.folderError || '') };
 }
 type RabFolder = { lokasi: string; tahun: string; folder: string; files: { id: string; name: string }[] };
-// Hanya untuk admin (diperiksa di handler sebelum fungsi ini dipanggil).
-async function rab2627Data() {
+// Lokasi yang PIC-nya (Admin atau Korlap) dipetakan ke akun ini; untuk akun berakses khusus.
+async function rabOwnClientIds(ownerId: string): Promise<Set<string>> {
+  const { data: aliases, error } = await admin.from('marketing_pic_aliases').select('alias,pic_role').eq('user_id', ownerId);
+  if (error) throw new Error('Pemetaan PIC gagal dibaca');
+  const ids = new Set<string>();
+  for (const a of aliases || []) {
+    const { data: pics, error: picError } = await admin.from('marketing_client_pics').select('client_id').eq('alias', a.alias).eq('pic_role', a.pic_role);
+    if (picError) throw new Error('Relasi PIC gagal dibaca');
+    for (const row of pics || []) ids.add(String(row.client_id));
+  }
+  return ids;
+}
+// allowed = null berarti semua lokasi (admin). Pemanggil wajib memeriksa hak akses lebih dulu.
+async function rab2627Data(allowed: Set<string> | null) {
+  if (allowed && !allowed.size) return { clients: {}, folderError: '' };
   const { valueRanges, folders, folderError } = await rabSheetValues();
   const [rows2026, rows2027, statusRows] = valueRanges.map((v) => v.values || []);
   type Year = { rows: Record<string, unknown>[]; files: Record<string, unknown>[]; folder?: string };
   const out: Record<string, Record<string, Year>> = {};
   const byName = new Map<string, string[]>();
+  // kunci nama dihitung dari SEMUA client aktif agar nama ganda tidak bocor ke akun yang hanya memegang salah satunya
   const { data: everyClient, error: everyError } = await admin.from('marketing_clients').select('id,nama_client').eq('status', 'aktif').limit(2000);
   if (everyError) throw new Error('Client gagal dibaca');
   for (const c of everyClient || []) byName.set(rabClientKey(c.nama_client), [...(byName.get(rabClientKey(c.nama_client)) || []), String(c.id)]);
   const slot = (name: unknown, year: string): Year | null => {
     const ids = byName.get(rabClientKey(name));
-    if (!ids || ids.length !== 1) return null; // nama ganda tidak ditebak
+    if (!ids || ids.length !== 1 || (allowed && !allowed.has(ids[0]))) return null; // nama ganda tidak ditebak
     out[ids[0]] ||= {};
     return (out[ids[0]][year] ||= { rows: [], files: [] });
   };
@@ -396,7 +410,7 @@ Deno.serve(async (request) => {
   const { data: authData, error: authError } = await authClient.auth.getUser(bearer);
   if (authError || !authData.user) return response({ error: 'Sesi tidak valid' }, 401, origin);
   const { data: membership, error: membershipError } = await admin.from('marketing_members')
-    .select('user_id,email,display_name,role,drive_folder_id,drive_folder_url,active').eq('user_id', authData.user.id).maybeSingle();
+    .select('user_id,email,display_name,role,drive_folder_id,drive_folder_url,active,akses_khusus_rab').eq('user_id', authData.user.id).maybeSingle();
   if (membershipError) return response({ error: 'Akses tidak dapat diperiksa' }, 500, origin);
   if (!membership || !membership.active) return response({ error: 'Akun belum diberi akses Marketing' }, 403, origin);
   if (data.action === 'settings') {
@@ -405,7 +419,7 @@ Deno.serve(async (request) => {
       : { data: [], error: null };
     return error ? response({ error: 'Pengaturan gagal dibaca' }, 500, origin) : response({ ok: true, self: membership, members, ai_ready: !!aiApiKey }, 200, origin);
   }
-  if ((data.action === 'rab2627_folder' || data.action === 'rab2627_data') && membership.role !== 'admin') {
+  if ((data.action === 'rab2627_folder' || data.action === 'rab2627_data') && membership.role !== 'admin' && membership.akses_khusus_rab !== true) {
     return response({ error: 'Rekap RAB hanya untuk admin' }, 403, origin);
   }
   if (data.action === 'rab2627_folder') {
@@ -414,7 +428,8 @@ Deno.serve(async (request) => {
   if (data.action === 'rab2627_data') {
     if (!rabScriptUrl || !rabScriptSecret) return response({ error: 'Sambungan spreadsheet rekap belum diatur di server' }, 503, origin);
     try {
-      return response({ ok: true, ...await rab2627Data() }, 200, origin);
+      const allowed = membership.role === 'admin' ? null : await rabOwnClientIds(membership.user_id);
+      return response({ ok: true, ...await rab2627Data(allowed) }, 200, origin);
     } catch (e) {
       console.error('rab2627_data', e instanceof Error ? e.message : e);
       return response({ error: 'Data rekap RAB belum dapat dibaca' }, 502, origin);

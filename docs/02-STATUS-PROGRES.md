@@ -13,6 +13,7 @@ Arti penanda:
 |---|---|---|
 | Submenu "6. Pengajuan & Transaksi": keterangan perpanjangan dan metode per lokasi | 🟡 | Tabel `marketing_renewals` + fungsi `marketing_set_renewal`; RLS diuji di produksi (transaksi dibatalkan). Satu status bersama per lokasi, tanpa riwayat perubahan. Belum dicoba korlap sungguhan |
 | Rekap RAB 2026-2027 khusus admin + kolom Keterangan perpanjangan dan Metode perpanjangan | 🟡 | Edge Function `marketing` v34 menolak non-admin (penolakan 403 belum diuji dengan akun staf). Menggantikan akses PIC Admin berperan staf |
+| Akses khusus per akun (`akses_khusus_rab`): staf bertanda mendapat Rekap RAB dan Pengajuan hanya untuk lokasinya | 🟡 | Edge Function v35; tanda diisi lewat database. Diuji di produksi dalam transaksi dibatalkan; belum dengan login asli |
 | Preview file Excel di Rekap RAB memakai tampilan Google Sheets | 🟡 | Diuji tanpa login dengan satu file; belum dengan login asli |
 
 ## Rekap RAB 2026-2027 — folder dan preview dari Drive (1 Desember 2026)

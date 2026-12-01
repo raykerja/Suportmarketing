@@ -1,3 +1,8 @@
+VERSION: 2026-12-01 (Akses khusus Rekap RAB dan Pengajuan per akun)
+DATE: 2026-12-01
+ADDED: Kolom `marketing_members.akses_khusus_rab` (migrasi `20261201_marketing_renewals_akses_khusus.sql`): staf bertanda ini mendapat menu Rekap RAB dan Pengajuan & Transaksi, hanya untuk lokasi yang PIC Admin/Korlap-nya akun tersebut; tidak mendapat hak admin. Tanda hanya diisi lewat database.
+NOTES: Diuji di database produksi dalam transaksi yang dibatalkan (9 pemeriksaan sesuai, termasuk tidak bisa memberi tanda ke diri sendiri). Uji tampilan tiruan 24/24, uji tiruan server 17/17. Migrasi diterapkan ke produksi, satu akun ditandai, uji akses diulang pada tabel produksi (9 sesuai, dibatalkan). Edge Function `marketing` v35; tanpa login ditolak (401). Belum diuji dengan login asli.
+
 VERSION: 2026-12-01 (Pengajuan & Transaksi 2027 untuk PIC Korlap) - belum ditayangkan
 DATE: 2026-12-01
 ADDED: Submenu 6 Pengajuan & Transaksi: PIC Korlap mengisi Keterangan perpanjangan per lokasi (Perpanjangan kontrak / Putus kontrak / Perlu dikonfirmasi); bila perpanjangan muncul Metode perpanjangan (Mini kompetisi / Negosiasi / transaksi langsung). Tersimpan otomatis; admin melihat semua lokasi dan dapat menyaring per korlap. Tabel `marketing_renewals` dan fungsi `marketing_set_renewal` (migrasi `20261201_marketing_renewals.sql`); lokasi dengan beberapa korlap memakai satu status bersama.

@@ -33,7 +33,7 @@
   if (!root.document) return;
 
   // ---------------------------------------------------------------- tampilan
-  // deps: ready(), error(), isAdmin(), clients() -> lokasi akun ini, korlaps(clientId) -> alias[], renewal(clientId), save(clientId, keterangan, metode), reload()
+  // deps: ready(), error(), isAdmin(), special(), clients() -> lokasi akun ini, korlaps(clientId) -> alias[], renewal(clientId), save(clientId, keterangan, metode), reload()
   api.createPage = function (deps) {
     const $ = (s) => root.document.querySelector(s);
     const saving = new Set();
@@ -69,7 +69,7 @@
       korlapSelect.innerHTML = '<option value="all">Semua korlap</option>' + aliases.map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
       korlapSelect.value = aliases.includes(keep) ? keep : 'all';
       $('#pj-korlap-wrap').hidden = !admin && aliases.length <= 1;
-      $('#pj-scope').textContent = admin ? 'Akun admin: menampilkan semua lokasi aktif.' : 'Menampilkan lokasi aktif yang PIC Korlap-nya akun ini.';
+      $('#pj-scope').textContent = admin ? 'Akun admin: menampilkan semua lokasi aktif.' : deps.special() ? 'Menampilkan lokasi aktif yang PIC Admin atau PIC Korlap-nya akun ini.' : 'Menampilkan lokasi aktif yang PIC Korlap-nya akun ini.';
 
       const byKorlap = korlapSelect.value === 'all' ? mine : mine.filter((c) => deps.korlaps(c.id).includes(korlapSelect.value));
       const counts = summarize(byKorlap, deps.renewal);
