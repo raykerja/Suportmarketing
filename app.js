@@ -923,7 +923,7 @@ function rab2627Page() {
     loadBot: async () => {
       const { data, error } = await invokeFn('marketing', { body: { action: 'rab2627_data' } });
       if (error) return { error: error.message };
-      return data?.ok ? { data: data.clients } : { error: data?.error || 'Jawaban server tidak dikenal' };
+      return data?.ok ? { data: data.clients, folderError: data.folderError || '' } : { error: data?.error || 'Jawaban server tidak dikenal' };
     }
   });
   return rab2627Instance;

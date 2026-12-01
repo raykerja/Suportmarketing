@@ -6,11 +6,13 @@
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const rupiah = (n) => 'Rp ' + Math.round(Math.abs(n)).toLocaleString('id-ID');
   const driveUrl = (v) => (/^https:\/\/(drive|docs)\.google\.com\//.test(String(v || '')) ? String(v) : '');
-  const fileId = (v) => (/\/file\/d\/([A-Za-z0-9_-]+)/.exec(String(v || '')) || [])[1] || '';
+  // file Excel yang disalin manual dari Drive bisa berbentuk docs.google.com/spreadsheets/d/ID
+  const fileId = (v) => (/\/(?:file|spreadsheets)\/d\/([A-Za-z0-9_-]+)/.exec(driveUrl(v)) || [])[1] || '';
 
   // Satu tahun satu client. bot = { rows: [baris sheet tahun], files: [baris STATUS BOT] }
   function summarizeYear(bot) {
-    const rows = (bot?.rows || []).filter((r) => r.link);
+    // teks biasa di kolom link tidak dihitung sebagai RAB
+    const rows = (bot?.rows || []).filter((r) => fileId(r.link));
     const files = (bot?.files || []).filter((f) => !['DIGANTI', 'HILANG'].includes(f.status));
     const has = (s) => files.some((f) => f.status === s);
     let status = 'none';
@@ -19,6 +21,9 @@
     else if (has('BERUBAH')) status = 'wait';
     else if (rows.length) status = rows.every((r) => r.checked && !/[?&]k=/.test(r.link)) ? 'ok' : 'wait';
     else if (files.length) status = 'wait';
+    // file di folder Drive yang belum tercatat di sheet belum diperiksa
+    const checked = new Set(rows.map((r) => fileId(r.link)));
+    if (status === 'ok' && files.some((f) => f.drive && !checked.has(fileId(f.link)))) status = 'wait';
 
     // daftar berkas yang berlaku (untuk preview)
     const found = new Map();
@@ -35,7 +40,7 @@
     return {
       status,
       files: list,
-      folder: driveUrl((files.find((f) => driveUrl(f.folder)) || {}).folder),
+      folder: driveUrl(bot?.folder) || driveUrl((files.find((f) => driveUrl(f.folder)) || {}).folder),
       total: complete ? rows.reduce((sum, r) => sum + r.totalKontrak, 0) : null,
       services: [...new Set(rows.map((r) => String(r.komoditas || '').trim().toUpperCase()))].sort()
     };
@@ -64,7 +69,7 @@
   // Hanya baca. deps: clients() -> client aktif yang boleh dilihat akun, userId(), clientsReady(), loadBot()
   api.createPage = function (deps) {
     const $ = (s) => root.document.querySelector(s);
-    let bot = {}, loaded = false, loading = false, botError = '', owner = null;
+    let bot = {}, loaded = false, loading = false, botError = '', folderError = '', owner = null;
 
     // link folder diminta terpisah supaya tetap tampil walau rekap gagal dibaca
     async function showFolder() {
@@ -79,7 +84,7 @@
     function reset() {
       $('#rab2627-folder').hidden = true;
       $('#rab2627-folder-link').removeAttribute('href');
-      bot = {}; loaded = false; loading = false; botError = ''; owner = null;
+      bot = {}; loaded = false; loading = false; botError = ''; folderError = ''; owner = null;
       $('#rab2627-table').innerHTML = '';
     }
 
@@ -90,7 +95,7 @@
       loading = true; owner = user; render();
       const b = await deps.loadBot().catch((e) => ({ error: e.message || String(e) }));
       if (deps.userId() !== user || owner !== user) return;
-      botError = b.error || ''; bot = botError ? {} : (b.data || {});
+      botError = b.error || ''; bot = botError ? {} : (b.data || {}); folderError = b.folderError || '';
       loaded = true; loading = false; render();
     }
 
@@ -133,8 +138,8 @@
         && (wanted === 'all' || YEARS.some((y) => r.years[y].status === wanted)));
 
       const statusEl = $('#rab2627-status');
-      statusEl.textContent = !deps.clientsReady() ? 'Memuat daftar client…' : loading ? 'Memuat data rekap…' : botError ? 'Data bot belum tersambung: ' + botError : `Menampilkan ${rows.length} lokasi.`;
-      statusEl.classList.toggle('error', !!botError);
+      statusEl.textContent = !deps.clientsReady() ? 'Memuat daftar client…' : loading ? 'Memuat data rekap…' : botError ? 'Data rekap belum tersambung: ' + botError : `Menampilkan ${rows.length} lokasi.` + (folderError ? ' Peringatan: ' + folderError + '.' : '');
+      statusEl.classList.toggle('error', !!(botError || folderError));
 
       const sub = '<th>Folder lokasi</th><th>Preview</th><th>Checklist</th>';
       const head = '<thead><tr><th rowspan="2">No</th><th rowspan="2">Lokasi</th><th colspan="3" class="r27-center">RAB 2026</th><th colspan="3" class="r27-center">RAB 2027</th>'

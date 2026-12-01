@@ -1,3 +1,10 @@
+VERSION: 2026-12-01 (Rekap RAB: link folder dan preview Excel langsung dari Drive)
+DATE: 2026-12-01
+CHANGED: Aturan baru dari pengguna: web menampilkan isi folder Drive `DATA RAB 2026-2027` tanpa menunggu bot. Kolom Folder lokasi berisi link folder `RAB 2026`/`RAB 2027` per lokasi; Preview menampilkan file Excel (juga Google Sheet/PDF) di folder itu; file yang belum tercatat di sheet berlabel Menunggu cek. Hasil periksa dan total tetap dari sheet.
+ADDED: Apps Script `rab2627-baca` memindai Drive terjadwal (tiap 10 menit, 06.00-20.00 WIB, dipasang lewat `pasangJadwal`), hasilnya disimpan di Script Properties; `doPost` hanya membaca simpanan. Script Property baru `RAB_FOLDER_ID`; izin di `apps-script/rab2627-baca/appsscript.json`. Pemindaian saat web dibuka tidak dipakai (79 detik, batas server 60 detik); kueri Drive gabungan `or` tidak dipakai (hanya menemukan 3 dari 548 folder).
+FIXED: Teks biasa di kolom link sheet tidak lagi dihitung sebagai RAB; link `docs.google.com/spreadsheets/d/...` dikenali.
+NOTES: Web app deployment @3: 548 folder, 2 file, sekitar 2,5 detik. Edge Function `marketing` v33; tanpa login ditolak (401). Kode server dijalankan lokal dengan data asli (baca saja): 274/274 client aktif mendapat link folder kedua tahun. Uji tiruan 16/16. Belum dikonfirmasi: login asli, preview Excel di browser, HP, dan jalannya jadwal otomatis. Tidak ada migrasi database.
+
 VERSION: 2026-12-01 (Rekap RAB 2026-2027: baca spreadsheet lewat Apps Script + link folder RAB)
 DATE: 2026-12-01
 

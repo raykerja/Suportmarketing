@@ -1,11 +1,21 @@
 # Status & progres — sampai mana
 
-**Diperbarui: 7 November 2026.** Perbarui dokumen ini setiap kali menyelesaikan sesuatu. Cek keadaan nyata dengan `python3 scripts/status_check.py`.
+**Diperbarui: 1 Desember 2026.** Perbarui dokumen ini setiap kali menyelesaikan sesuatu. Cek keadaan nyata dengan `python3 scripts/status_check.py`.
 
 Arti penanda:
 - ✅ **Terbukti** — sudah di produksi dan diuji di sistem tujuan (database/RLS atau server) *dan* alurnya jalan.
 - 🟡 **Live, belum diuji login asli** — sudah di produksi; diuji di database dan di browser dengan respons dipalsukan, tetapi **belum dicoba manusia dengan akun staf/admin sungguhan**.
 - ⬜ **Belum dibangun**.
+
+## Rekap RAB 2026-2027 — folder dan preview dari Drive (1 Desember 2026)
+
+| Fitur | Status | Catatan |
+|---|---|---|
+| Link folder `RAB 2026`/`RAB 2027` per lokasi + preview file Excel | 🟡 | Apps Script `rab2627-baca` (deployment @3) + Edge Function `marketing` v33. Pencocokan 274/274 client diuji dengan data asli (baca saja); belum dicoba login asli, preview di browser, dan HP |
+| Pemindaian Drive terjadwal tiap 10 menit, 06.00-20.00 WIB | 🟡 | Pemicu terpasang dan pemindaian manual berhasil (548 folder, 71 detik); jalan otomatis belum diperiksa (menu Eksekusi di editor) |
+| Hasil periksa dan total kontrak | 🟡 | Dari sheet rekap yang diisi bot; bot belum dipasang |
+
+Tindak lanjut: uji login asli; periksa izin berbagi sheet rekap dan folder RAB (berisi anggaran); secret server `RAB2627_SHEET_ID` sudah tidak dipakai; cabut token Supabase di laptop setelah selesai.
 
 ## A. Fondasi
 

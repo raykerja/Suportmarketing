@@ -221,8 +221,11 @@ async function rabSheetValues() {
     body: JSON.stringify({ secret: rabScriptSecret }), signal: AbortSignal.timeout(60000) });
   const out = await result.json().catch(() => null);
   if (!result.ok || !out?.ok) throw new Error(`Spreadsheet rekap tidak terbaca (HTTP ${result.status}, ${out?.error || 'jawaban bukan JSON'})`);
-  return (out.valueRanges || []) as { values?: unknown[][] }[];
+  // folders kosong bila web app Apps Script masih versi lama
+  return { valueRanges: (out.valueRanges || []) as { values?: unknown[][] }[],
+    folders: (out.folders || []) as RabFolder[], folderError: String(out.folderError || '') };
 }
+type RabFolder = { lokasi: string; tahun: string; folder: string; files: { id: string; name: string }[] };
 // Admin: semua client aktif. Staf: hanya client yang PIC Admin-nya dipetakan ke akunnya (pola akses halaman 4).
 async function rabClients(ownerId: string, isAdmin: boolean): Promise<{ id: string; nama_client: string }[]> {
   let ids: string[] | null = null;
@@ -243,10 +246,10 @@ async function rabClients(ownerId: string, isAdmin: boolean): Promise<{ id: stri
 }
 async function rab2627Data(ownerId: string, isAdmin: boolean) {
   const clients = await rabClients(ownerId, isAdmin);
-  if (!clients.length) return {};
-  const valueRanges = await rabSheetValues();
+  if (!clients.length) return { clients: {}, folderError: '' };
+  const { valueRanges, folders, folderError } = await rabSheetValues();
   const [rows2026, rows2027, statusRows] = valueRanges.map((v) => v.values || []);
-  type Year = { rows: Record<string, unknown>[]; files: Record<string, unknown>[] };
+  type Year = { rows: Record<string, unknown>[]; files: Record<string, unknown>[]; folder?: string };
   const out: Record<string, Record<string, Year>> = {};
   const byName = new Map<string, string[]>();
   // kunci nama dihitung dari SEMUA client aktif agar nama ganda tidak bocor ke staf yang hanya memegang salah satunya
@@ -272,7 +275,18 @@ async function rab2627Data(ownerId: string, isAdmin: boolean) {
     if (!r[0] || !r[1]) continue;
     slot(r[1], text(r[2]))?.files.push({ name: text(r[4]), link: text(r[5]), folder: text(r[6]), status: text(r[7]) });
   }
-  return out;
+  // folder dan file langsung dari Drive; nama folder lokasi dicocokkan dengan nama client (filter akses lewat slot)
+  const validId = (v: unknown) => /^[A-Za-z0-9_-]+$/.test(String(v || ''));
+  for (const f of folders) {
+    if (!['2026', '2027'].includes(f.tahun) || !validId(f.folder)) continue;
+    const year = slot(f.lokasi, f.tahun);
+    if (!year) continue;
+    const files = (f.files || []).filter((x) => validId(x.id));
+    // lokasi yang sama di dua folder PIC: pakai folder yang sudah berisi file
+    if (!year.folder || files.length) year.folder = `https://drive.google.com/drive/folders/${f.folder}`;
+    for (const x of files) year.files.push({ name: String(x.name || ''), link: `https://drive.google.com/file/d/${x.id}/view`, status: '', drive: true });
+  }
+  return { clients: out, folderError };
 }
 
 Deno.serve(async (request) => {
@@ -418,7 +432,7 @@ Deno.serve(async (request) => {
   if (data.action === 'rab2627_data') {
     if (!rabScriptUrl || !rabScriptSecret) return response({ error: 'Sambungan spreadsheet rekap belum diatur di server' }, 503, origin);
     try {
-      return response({ ok: true, clients: await rab2627Data(membership.user_id, membership.role === 'admin') }, 200, origin);
+      return response({ ok: true, ...await rab2627Data(membership.user_id, membership.role === 'admin') }, 200, origin);
     } catch (e) {
       console.error('rab2627_data', e instanceof Error ? e.message : e);
       return response({ error: 'Data rekap RAB belum dapat dibaca' }, 502, origin);
