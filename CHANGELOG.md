@@ -1,3 +1,8 @@
+VERSION: 2026-12-01 (Rekap RAB: perbaikan preview file Excel)
+DATE: 2026-12-01
+FIXED: Preview file Excel/Google Sheet di Rekap RAB kini memakai tampilan Google Sheets (`/edit?rm=minimal`); pratinjau Drive (`/file/d/ID/preview`) gagal menampilkan `.xlsx`. PDF tetap lewat pratinjau Drive. Link dialog menjadi "Buka di tab baru".
+NOTES: Diuji dengan satu file .xlsx asli di Chrome tanpa login, di dalam iframe halaman uji lokal: pratinjau Drive gagal, tampilan Sheets berhasil. Belum: login asli, HP, PDF. Akun dengan hak edit di Drive dapat mengubah file dari preview; batasi hak lewat pengaturan berbagi folder. Hanya perubahan web.
+
 VERSION: 2026-12-01 (Rekap RAB: link folder dan preview Excel langsung dari Drive)
 DATE: 2026-12-01
 CHANGED: Aturan baru dari pengguna: web menampilkan isi folder Drive `DATA RAB 2026-2027` tanpa menunggu bot. Kolom Folder lokasi berisi link folder `RAB 2026`/`RAB 2027` per lokasi; Preview menampilkan file Excel (juga Google Sheet/PDF) di folder itu; file yang belum tercatat di sheet berlabel Menunggu cek. Hasil periksa dan total tetap dari sheet.

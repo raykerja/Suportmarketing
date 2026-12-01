@@ -9,6 +9,13 @@
   // file Excel yang disalin manual dari Drive bisa berbentuk docs.google.com/spreadsheets/d/ID
   const fileId = (v) => (/\/(?:file|spreadsheets)\/d\/([A-Za-z0-9_-]+)/.exec(driveUrl(v)) || [])[1] || '';
 
+  // Pratinjau Drive (/file/d/ID/preview) terbukti gagal untuk .xlsx; tampilan Google Sheets bisa membukanya. PDF tetap lewat Drive.
+  function previewUrls(id, name) {
+    if (/\.pdf$/i.test(String(name || ''))) return { frame: `https://drive.google.com/file/d/${id}/preview`, open: `https://drive.google.com/file/d/${id}/view` };
+    const sheet = `https://docs.google.com/spreadsheets/d/${id}/edit`;
+    return { frame: sheet + '?rm=minimal', open: sheet };
+  }
+
   // Satu tahun satu client. bot = { rows: [baris sheet tahun], files: [baris STATUS BOT] }
   function summarizeYear(bot) {
     // teks biasa di kolom link tidak dihitung sebagai RAB
@@ -61,7 +68,7 @@
     });
   }
 
-  const api = { summarizeYear, compare, buildRows, LABELS };
+  const api = { summarizeYear, compare, buildRows, previewUrls, LABELS };
   root.RayRab2627 = api;
   if (!root.document) return;
 
@@ -105,7 +112,7 @@
       const [label, tone] = LABELS[info.status];
       const folder = info.folder ? `<a href="${esc(info.folder)}" target="_blank" rel="noopener">Buka folder</a>` : '<small>-</small>';
       const preview = info.files.length
-        ? info.files.map((f, i) => `<button type="button" class="r27-view" data-r27-file="${esc(f.id)}" data-r27-title="${esc(`${row.client.nama_client} - RAB ${y} - ${f.name}`)}">Lihat${info.files.length > 1 ? ' ' + (i + 1) : ''}</button>`).join(' ')
+        ? info.files.map((f, i) => `<button type="button" class="r27-view" data-r27-file="${esc(f.id)}" data-r27-name="${esc(f.name)}" data-r27-title="${esc(`${row.client.nama_client} - RAB ${y} - ${f.name}`)}">Lihat${info.files.length > 1 ? ' ' + (i + 1) : ''}</button>`).join(' ')
         : '<small>-</small>';
       // hanya tampilan: dicentang bila bot sudah mencatat file RAB (RAB sudah dibuat); label menunjukkan hasil pemeriksaannya
       const check = `<input type="checkbox" disabled aria-label="RAB ${y} ${esc(row.client.nama_client)} sudah dibuat" data-r27-check="${y}"${known && info.files.length ? ' checked' : ''}>`
@@ -157,10 +164,10 @@
     $('#rab2627-table').addEventListener('click', (event) => {
       const button = event.target.closest('[data-r27-file]');
       if (!button || !/^[A-Za-z0-9_-]+$/.test(button.dataset.r27File)) return;
-      const base = 'https://drive.google.com/file/d/' + button.dataset.r27File;
+      const urls = previewUrls(button.dataset.r27File, button.dataset.r27Name);
       $('#rab2627-preview-title').textContent = button.dataset.r27Title;
-      $('#rab2627-preview-frame').src = base + '/preview';
-      $('#rab2627-preview-link').href = base + '/view';
+      $('#rab2627-preview-frame').src = urls.frame;
+      $('#rab2627-preview-link').href = urls.open;
       $('#rab2627-preview').showModal();
     });
     $('#rab2627-preview-close').addEventListener('click', () => $('#rab2627-preview').close());
