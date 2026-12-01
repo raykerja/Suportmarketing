@@ -66,7 +66,19 @@
     const $ = (s) => root.document.querySelector(s);
     let bot = {}, loaded = false, loading = false, botError = '', owner = null;
 
+    // link folder diminta terpisah supaya tetap tampil walau rekap gagal dibaca
+    async function showFolder() {
+      const user = deps.userId();
+      if (!user) return;
+      const url = driveUrl(await deps.loadFolder().catch(() => ''));
+      if (deps.userId() !== user || !url) return;
+      $('#rab2627-folder-link').href = url;
+      $('#rab2627-folder').hidden = false;
+    }
+
     function reset() {
+      $('#rab2627-folder').hidden = true;
+      $('#rab2627-folder-link').removeAttribute('href');
       bot = {}; loaded = false; loading = false; botError = ''; owner = null;
       $('#rab2627-table').innerHTML = '';
     }
@@ -149,6 +161,6 @@
     $('#rab2627-preview-close').addEventListener('click', () => $('#rab2627-preview').close());
     $('#rab2627-preview').addEventListener('close', () => { $('#rab2627-preview-frame').src = 'about:blank'; });
 
-    return { load, render, reset, open() { if (!loaded) load(); else render(); } };
+    return { load, render, reset, open() { if ($('#rab2627-folder').hidden) showFolder(); if (!loaded) load(); else render(); } };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,3 +1,10 @@
+VERSION: 2026-12-01 (Rekap RAB 2026-2027: baca spreadsheet lewat Apps Script + link folder RAB)
+DATE: 2026-12-01
+
+CHANGED: Edge Function `rab2627_data` membaca spreadsheet lewat web app Apps Script hanya-baca (`apps-script/rab2627-baca/Code.gs`), bukan kunci service account (pembuatan kunci diblokir kebijakan organisasi Google). Secret server: `RAB2627_SCRIPT_URL`, `RAB2627_SCRIPT_SECRET`. Tab STATUS BOT tidak dibaca, sehingga status "Perlu diperbaiki"/"Perlu dicek manual" dan link folder per lokasi belum tampil.
+ADDED: Tulisan "RAB taruh disini" di halaman Rekap RAB. Link folder disimpan di secret `RAB2627_FOLDER_URL` (tidak ditulis di repo) dan hanya dikirim ke pengguna yang login (aksi `rab2627_folder`). Tidak ada migrasi database.
+NOTES: Apps Script diuji langsung (kata sandi salah ditolak, data terbaca). Kode server diuji dengan database tiruan. Belum dikonfirmasi: tampilan data dan link lewat login asli serta HP; bot di VPS belum dipasang.
+
 VERSION: belum dirilis (Halaman 5. Rekap RAB 2026-2027, branch fitur/rekap-rab-2026-2027)
 DATE: 2026-11-30
 

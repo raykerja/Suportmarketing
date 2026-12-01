@@ -29,8 +29,8 @@
   <script src="config.js"></script>
   <script defer src="clients-preview.js?v=20261009-3"></script>
   <script defer src="vendor/read-excel-file-9.3.10.min.js"></script>
-  <script defer src="rab-2627.js?v=20261130-1"></script>
-  <script type="module" src="app.js?v=20261130-1"></script>
+  <script defer src="rab-2627.js?v=20261201-1"></script>
+  <script type="module" src="app.js?v=20261201-1"></script>
   <script defer src="pwa.js?v=20261010-1"></script>
 </head>
 <body>
@@ -264,7 +264,7 @@
         </form></div><div class="card"><h2>Riwayat penawaran ulang</h2><div id="client-progress-history" class="list"></div></div></div>
       </section>
       <section id="rab-2627" class="panel" hidden>
-        <div class="card"><div class="section-head"><div><p class="eyebrow">KLIEN LAMA</p><h2>Rekap RAB 2026-2027</h2><p class="hint">Data dibaca dari rekap yang diisi otomatis oleh bot. Checklist berarti RAB sudah dibuat; label di bawahnya adalah hasil pemeriksaan bot.</p></div><div class="actions"><button id="rab2627-refresh" type="button">Muat ulang</button></div></div>
+        <div class="card"><div class="section-head"><div><p class="eyebrow">KLIEN LAMA</p><h2>Rekap RAB 2026-2027</h2><p class="hint">Data dibaca dari rekap yang diisi otomatis oleh bot. Checklist berarti RAB sudah dibuat; label di bawahnya adalah hasil pemeriksaan bot.</p><p id="rab2627-folder" class="hint" hidden>RAB taruh disini : <a id="rab2627-folder-link" target="_blank" rel="noopener">Buka folder RAB</a></p></div><div class="actions"><button id="rab2627-refresh" type="button">Muat ulang</button></div></div>
           <div class="client-filters"><label>Cari lokasi<input id="rab2627-search" type="search" placeholder="Nama lokasi"></label><label>PIC Admin<select id="rab2627-pic"><option value="all">Semua PIC Admin</option></select></label><label>Status<select id="rab2627-status-filter"><option value="all">Semua status</option><option value="none">Belum ada</option><option value="wait">Menunggu cek</option><option value="ok">Sesuai</option><option value="fix">Perlu diperbaiki</option><option value="manual">Perlu dicek manual</option></select></label></div>
           <p id="rab2627-status" class="hint" role="status"></p>
           <div class="table-wrap ac-table-wrap"><table id="rab2627-table" class="ac-table"></table></div>        </div>

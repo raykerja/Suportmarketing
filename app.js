@@ -916,6 +916,10 @@ function rab2627Page() {
     userId: () => currentUser?.id || null,
     clientsReady: () => activeClientLoaded,
     clients: () => (isAdmin() ? activeClients.filter((r) => r.status === 'aktif') : myRepitchClients()),
+    loadFolder: async () => {
+      const { data, error } = await invokeFn('marketing', { body: { action: 'rab2627_folder' } });
+      return !error && data?.ok ? data.url : '';
+    },
     loadBot: async () => {
       const { data, error } = await invokeFn('marketing', { body: { action: 'rab2627_data' } });
       if (error) return { error: error.message };

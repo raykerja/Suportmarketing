@@ -208,24 +208,20 @@ async function searchMarketing(query: string, ownerId: string, isAdmin: boolean)
   return out.map(({ searchText: _searchText, ...source }) => source);
 }
 
-// ---- Rekap RAB 2026-2027: membaca spreadsheet hasil bot rekap-rab (hanya baca). ID dan kunci hanya di secret server.
-const rabSheetId = Deno.env.get('RAB2627_SHEET_ID') || '';
-const rabGoogleKey = Deno.env.get('RAB2627_GOOGLE_SA') || '';
+// ---- Rekap RAB 2026-2027: membaca spreadsheet hasil bot rekap-rab (hanya baca) lewat Apps Script. URL dan kata sandi hanya di secret server.
+const rabScriptUrl = Deno.env.get('RAB2627_SCRIPT_URL') || '';
+const rabScriptSecret = Deno.env.get('RAB2627_SCRIPT_SECRET') || '';
+// folder tempat menaruh file RAB; hanya dikirim ke pengguna yang sudah login (repo publik: jangan ditulis di kode)
+const rabFolderUrl = Deno.env.get('RAB2627_FOLDER_URL') || '';
 const rabClientKey = (name: unknown) => String(name ?? '').toUpperCase().replace(/&/g, ' DAN ').replace(/[^A-Z0-9]+/g, '');
-const base64Url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-async function googleSheetsToken() {
-  const key = JSON.parse(rabGoogleKey);
-  const encode = (value: unknown) => base64Url(new TextEncoder().encode(JSON.stringify(value)));
-  const now = Math.floor(Date.now() / 1000);
-  const unsigned = `${encode({ alg: 'RS256', typ: 'JWT' })}.${encode({ iss: key.client_email, scope: 'https://www.googleapis.com/auth/spreadsheets.readonly', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 600 })}`;
-  const der = Uint8Array.from(atob(String(key.private_key).replace(/-----[^-]+-----|\s/g, '')), (c) => c.charCodeAt(0));
-  const signer = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
-  const signature = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', signer, new TextEncoder().encode(unsigned)));
-  const result = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', signal: AbortSignal.timeout(20000),
-    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${unsigned}.${base64Url(signature)}` }) });
-  const out = await result.json().catch(() => ({}));
-  if (!result.ok || !out.access_token) throw new Error('Login Google ditolak');
-  return String(out.access_token);
+async function rabSheetValues() {
+  if (!rabScriptUrl.startsWith('https://script.google.com/')) throw new Error('URL Apps Script tidak sah');
+  // kata sandi dikirim di badan permintaan, bukan di URL, supaya tidak tercatat di log alamat
+  const result = await fetch(rabScriptUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ secret: rabScriptSecret }), signal: AbortSignal.timeout(60000) });
+  const out = await result.json().catch(() => null);
+  if (!result.ok || !out?.ok) throw new Error(`Spreadsheet rekap tidak terbaca (HTTP ${result.status}, ${out?.error || 'jawaban bukan JSON'})`);
+  return (out.valueRanges || []) as { values?: unknown[][] }[];
 }
 // Admin: semua client aktif. Staf: hanya client yang PIC Admin-nya dipetakan ke akunnya (pola akses halaman 4).
 async function rabClients(ownerId: string, isAdmin: boolean): Promise<{ id: string; nama_client: string }[]> {
@@ -248,15 +244,8 @@ async function rabClients(ownerId: string, isAdmin: boolean): Promise<{ id: stri
 async function rab2627Data(ownerId: string, isAdmin: boolean) {
   const clients = await rabClients(ownerId, isAdmin);
   if (!clients.length) return {};
-  const token = await googleSheetsToken();
-  // baris 4-483 saja: blok anggaran internal di bawah tabel tidak pernah dibaca
-  const ranges = ["'2026'!A4:BC483", "'2027'!A4:BC483", "'STATUS BOT'!A2:L2000"];
-  const params = new URLSearchParams(ranges.map((r) => ['ranges', r]));
-  params.set('valueRenderOption', 'UNFORMATTED_VALUE');
-  const result = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(rabSheetId)}/values:batchGet?${params}`,
-    { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30000) });
-  if (!result.ok) throw new Error(`Spreadsheet rekap tidak terbaca (HTTP ${result.status})`);
-  const [rows2026, rows2027, statusRows] = ((await result.json()).valueRanges || []).map((v: { values?: unknown[][] }) => v.values || []);
+  const valueRanges = await rabSheetValues();
+  const [rows2026, rows2027, statusRows] = valueRanges.map((v) => v.values || []);
   type Year = { rows: Record<string, unknown>[]; files: Record<string, unknown>[] };
   const out: Record<string, Record<string, Year>> = {};
   const byName = new Map<string, string[]>();
@@ -423,8 +412,11 @@ Deno.serve(async (request) => {
       : { data: [], error: null };
     return error ? response({ error: 'Pengaturan gagal dibaca' }, 500, origin) : response({ ok: true, self: membership, members, ai_ready: !!aiApiKey }, 200, origin);
   }
+  if (data.action === 'rab2627_folder') {
+    return response({ ok: true, url: rabFolderUrl.startsWith('https://drive.google.com/') ? rabFolderUrl : '' }, 200, origin);
+  }
   if (data.action === 'rab2627_data') {
-    if (!rabSheetId || !rabGoogleKey) return response({ error: 'Sambungan spreadsheet rekap belum diatur di server' }, 503, origin);
+    if (!rabScriptUrl || !rabScriptSecret) return response({ error: 'Sambungan spreadsheet rekap belum diatur di server' }, 503, origin);
     try {
       return response({ ok: true, clients: await rab2627Data(membership.user_id, membership.role === 'admin') }, 200, origin);
     } catch (e) {
