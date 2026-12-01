@@ -1,3 +1,9 @@
+VERSION: 2026-12-01 (Pengajuan & Transaksi 2027 untuk PIC Korlap) - belum ditayangkan
+DATE: 2026-12-01
+ADDED: Submenu 6 Pengajuan & Transaksi: PIC Korlap mengisi Keterangan perpanjangan per lokasi (Perpanjangan kontrak / Putus kontrak / Perlu dikonfirmasi); bila perpanjangan muncul Metode perpanjangan (Mini kompetisi / Negosiasi / transaksi langsung). Tersimpan otomatis; admin melihat semua lokasi dan dapat menyaring per korlap. Tabel `marketing_renewals` dan fungsi `marketing_set_renewal` (migrasi `20261201_marketing_renewals.sql`); lokasi dengan beberapa korlap memakai satu status bersama.
+CHANGED: Rekap RAB 2026-2027 hanya untuk akun berperan admin (tampilan dan Edge Function, 403 untuk staf), dengan dua kolom baru paling kanan: Keterangan perpanjangan dan Metode perpanjangan.
+NOTES: Migrasi diterapkan ke produksi; aturan akses diuji ulang di tabel produksi dalam transaksi yang dibatalkan (13 pemeriksaan sesuai, tabel kosong). Edge Function `marketing` v34; permintaan tanpa login ditolak (401). Tampilan diuji di Chrome tanpa kepala dengan Supabase tiruan (18/18); uji tiruan server Rekap RAB 15/15. Belum dikonfirmasi: login asli korlap/admin, HP sungguhan, dan penolakan 403 untuk akun staf di server.
+
 VERSION: 2026-12-01 (Rekap RAB: perbaikan preview file Excel)
 DATE: 2026-12-01
 FIXED: Preview file Excel/Google Sheet di Rekap RAB kini memakai tampilan Google Sheets (`/edit?rm=minimal`); pratinjau Drive (`/file/d/ID/preview`) gagal menampilkan `.xlsx`. PDF tetap lewat pratinjau Drive. Link dialog menjadi "Buka di tab baru".

@@ -7,6 +7,14 @@ Arti penanda:
 - 🟡 **Live, belum diuji login asli** — sudah di produksi; diuji di database dan di browser dengan respons dipalsukan, tetapi **belum dicoba manusia dengan akun staf/admin sungguhan**.
 - ⬜ **Belum dibangun**.
 
+## Pengajuan & Transaksi 2027 untuk PIC Korlap (1 Desember 2026)
+
+| Bagian | Status | Catatan |
+|---|---|---|
+| Submenu "6. Pengajuan & Transaksi": keterangan perpanjangan dan metode per lokasi | 🟡 | Tabel `marketing_renewals` + fungsi `marketing_set_renewal`; RLS diuji di produksi (transaksi dibatalkan). Satu status bersama per lokasi, tanpa riwayat perubahan. Belum dicoba korlap sungguhan |
+| Rekap RAB 2026-2027 khusus admin + kolom Keterangan perpanjangan dan Metode perpanjangan | 🟡 | Edge Function `marketing` v34 menolak non-admin (penolakan 403 belum diuji dengan akun staf). Menggantikan akses PIC Admin berperan staf |
+| Preview file Excel di Rekap RAB memakai tampilan Google Sheets | 🟡 | Diuji tanpa login dengan satu file; belum dengan login asli |
+
 ## Rekap RAB 2026-2027 — folder dan preview dari Drive (1 Desember 2026)
 
 | Fitur | Status | Catatan |

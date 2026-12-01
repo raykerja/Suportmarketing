@@ -1,0 +1,121 @@
+// 6. Pengajuan & Transaksi: PIC Korlap menindaklanjuti penawaran 2027 per lokasi.
+(function (root) {
+  'use strict';
+  const KETERANGAN = { perpanjangan: 'Perpanjangan kontrak', putus: 'Putus kontrak', konfirmasi: 'Perlu dikonfirmasi' };
+  const METODE = { mini_kompetisi: 'Mini kompetisi', langsung: 'Negosiasi / transaksi langsung' };
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const when = (v) => (v ? new Date(v).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+
+  // teks tampilan satu keputusan; dipakai juga oleh Rekap RAB
+  function describe(row) {
+    const keterangan = KETERANGAN[row?.keterangan] || '';
+    return {
+      keterangan,
+      metode: row?.keterangan === 'perpanjangan' ? (METODE[row.metode] || '') : '',
+      needsMethod: row?.keterangan === 'perpanjangan' && !METODE[row.metode],
+      note: keterangan ? [row.updated_by_name, when(row.updated_at)].filter(Boolean).join(' · ') : ''
+    };
+  }
+
+  function summarize(clients, renewalOf) {
+    const out = { total: clients.length, kosong: 0, perpanjangan: 0, putus: 0, konfirmasi: 0, tanpaMetode: 0 };
+    for (const c of clients) {
+      const row = renewalOf(c.id);
+      if (!KETERANGAN[row?.keterangan]) { out.kosong++; continue; }
+      out[row.keterangan]++;
+      if (describe(row).needsMethod) out.tanpaMetode++;
+    }
+    return out;
+  }
+
+  const api = { KETERANGAN, METODE, describe, summarize };
+  root.RayPengajuan = api;
+  if (!root.document) return;
+
+  // ---------------------------------------------------------------- tampilan
+  // deps: ready(), error(), isAdmin(), clients() -> lokasi akun ini, korlaps(clientId) -> alias[], renewal(clientId), save(clientId, keterangan, metode), reload()
+  api.createPage = function (deps) {
+    const $ = (s) => root.document.querySelector(s);
+    const saving = new Set();
+    const failed = new Map();
+
+    function options(map, value, empty) {
+      return `<option value="">${empty}</option>` + Object.entries(map).map(([k, v]) => `<option value="${k}"${k === value ? ' selected' : ''}>${v}</option>`).join('');
+    }
+
+    function line(client, number) {
+      const row = deps.renewal(client.id);
+      const info = describe(row);
+      const id = esc(client.id);
+      const off = saving.has(client.id) || deps.error() ? ' disabled' : '';
+      const metode = row?.keterangan === 'perpanjangan'
+        ? `<select data-pj-metode="${id}" aria-label="Metode perpanjangan ${esc(client.nama_client)}"${off}>${options(METODE, row.metode, 'Pilih metode…')}</select>`
+        : '<small class="pj-muted">Muncul bila diperpanjang</small>';
+      const note = saving.has(client.id) ? '<small>Menyimpan…</small>'
+        : failed.has(client.id) ? `<small class="pj-error">Gagal disimpan: ${esc(failed.get(client.id))}</small>`
+        : info.note ? `<small>${esc(info.note)}</small>` : '';
+      return `<tr class="pj-${row?.keterangan || 'kosong'}"><td class="num">${esc(client.source_no ?? number)}</td>`
+        + `<td class="pj-lokasi"><strong>${esc(client.nama_client)}</strong><small>${esc([client.cabang, client.korlap_raw && 'Korlap: ' + client.korlap_raw].filter(Boolean).join(' · '))}</small></td>`
+        + `<td data-label="Keterangan perpanjangan"><select data-pj-keterangan="${id}" aria-label="Keterangan perpanjangan ${esc(client.nama_client)}"${off}>${options(KETERANGAN, row?.keterangan, 'Belum diisi')}</select></td>`
+        + `<td data-label="Metode perpanjangan">${metode}</td><td class="pj-note">${note}</td></tr>`;
+    }
+
+    function render() {
+      const mine = deps.clients();
+      const admin = deps.isAdmin();
+      const korlapSelect = $('#pj-korlap');
+      const aliases = [...new Set(mine.flatMap((c) => deps.korlaps(c.id)))].sort();
+      const keep = korlapSelect.value;
+      korlapSelect.innerHTML = '<option value="all">Semua korlap</option>' + aliases.map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+      korlapSelect.value = aliases.includes(keep) ? keep : 'all';
+      $('#pj-korlap-wrap').hidden = !admin && aliases.length <= 1;
+      $('#pj-scope').textContent = admin ? 'Akun admin: menampilkan semua lokasi aktif.' : 'Menampilkan lokasi aktif yang PIC Korlap-nya akun ini.';
+
+      const byKorlap = korlapSelect.value === 'all' ? mine : mine.filter((c) => deps.korlaps(c.id).includes(korlapSelect.value));
+      const counts = summarize(byKorlap, deps.renewal);
+      $('#pj-summary').innerHTML = [['Total lokasi', counts.total], ['Belum diisi', counts.kosong], ['Perpanjangan', counts.perpanjangan], ['Perlu dikonfirmasi', counts.konfirmasi], ['Putus kontrak', counts.putus], ['Metode belum dipilih', counts.tanpaMetode]]
+        .map(([label, n]) => `<div><strong>${n}</strong><small>${label}</small></div>`).join('');
+
+      const q = $('#pj-search').value.trim().toLocaleLowerCase('id');
+      const wanted = $('#pj-filter').value;
+      const rows = byKorlap.filter((c) => {
+        const key = deps.renewal(c.id)?.keterangan || 'kosong';
+        if (q && !(c.nama_client || '').toLocaleLowerCase('id').includes(q)) return false;
+        if (wanted === 'tanpa-metode') return describe(deps.renewal(c.id)).needsMethod;
+        return wanted === 'all' || key === wanted;
+      });
+
+      const statusEl = $('#pj-status');
+      statusEl.textContent = deps.error() || (deps.ready() ? `Menampilkan ${rows.length} lokasi. Pilihan tersimpan otomatis.` : 'Memuat lokasi…');
+      statusEl.classList.toggle('error', !!deps.error());
+      const empty = !deps.ready() ? '' : mine.length ? 'Tidak ada lokasi yang cocok.' : 'Belum ada lokasi untuk akun ini. Hubungi admin untuk memeriksa pembagian korlap.';
+      $('#pj-table').innerHTML = '<thead><tr><th>No</th><th>Lokasi</th><th>Keterangan perpanjangan</th><th>Metode perpanjangan</th><th>Terakhir diubah</th></tr></thead>'
+        + `<tbody>${rows.map((c, i) => line(c, i + 1)).join('') || `<tr><td colspan="5" class="hint pj-empty">${empty}</td></tr>`}</tbody>`;
+    }
+
+    async function save(clientId, keterangan, metode) {
+      if (saving.has(clientId)) return;
+      saving.add(clientId); failed.delete(clientId); render();
+      const message = await deps.save(clientId, keterangan, metode).catch((e) => e.message || String(e));
+      saving.delete(clientId);
+      if (message) failed.set(clientId, message);
+      render();
+    }
+
+    $('#pj-table').addEventListener('change', (event) => {
+      const first = event.target.closest('[data-pj-keterangan]');
+      const second = event.target.closest('[data-pj-metode]');
+      if (first) {
+        const id = first.dataset.pjKeterangan;
+        const old = deps.renewal(id);
+        save(id, first.value, first.value === 'perpanjangan' ? (old?.metode || '') : '');
+      } else if (second) save(second.dataset.pjMetode, 'perpanjangan', second.value);
+    });
+    $('#pj-search').addEventListener('input', render);
+    $('#pj-korlap').addEventListener('change', render);
+    $('#pj-filter').addEventListener('change', render);
+    $('#pj-refresh').addEventListener('click', () => { failed.clear(); deps.reload(); });
+
+    return { render, reset() { saving.clear(); failed.clear(); $('#pj-table').innerHTML = ''; $('#pj-summary').innerHTML = ''; $('#pj-search').value = ''; $('#pj-filter').value = 'all'; } };
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

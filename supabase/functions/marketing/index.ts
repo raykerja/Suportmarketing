@@ -226,40 +226,19 @@ async function rabSheetValues() {
     folders: (out.folders || []) as RabFolder[], folderError: String(out.folderError || '') };
 }
 type RabFolder = { lokasi: string; tahun: string; folder: string; files: { id: string; name: string }[] };
-// Admin: semua client aktif. Staf: hanya client yang PIC Admin-nya dipetakan ke akunnya (pola akses halaman 4).
-async function rabClients(ownerId: string, isAdmin: boolean): Promise<{ id: string; nama_client: string }[]> {
-  let ids: string[] | null = null;
-  if (!isAdmin) {
-    const { data: aliases, error } = await admin.from('marketing_pic_aliases').select('alias').eq('user_id', ownerId).eq('pic_role', 'admin');
-    if (error) throw new Error('Pemetaan PIC gagal dibaca');
-    if (!aliases?.length) return [];
-    const { data: pics, error: picError } = await admin.from('marketing_client_pics').select('client_id').eq('pic_role', 'admin').in('alias', aliases.map((a) => a.alias));
-    if (picError) throw new Error('Relasi PIC gagal dibaca');
-    ids = [...new Set((pics || []).map((row) => String(row.client_id)))];
-    if (!ids.length) return [];
-  }
-  let query = admin.from('marketing_clients').select('id,nama_client').eq('status', 'aktif').limit(2000);
-  if (ids) query = query.in('id', ids);
-  const { data, error } = await query;
-  if (error) throw new Error('Client gagal dibaca');
-  return (data || []) as { id: string; nama_client: string }[];
-}
-async function rab2627Data(ownerId: string, isAdmin: boolean) {
-  const clients = await rabClients(ownerId, isAdmin);
-  if (!clients.length) return { clients: {}, folderError: '' };
+// Hanya untuk admin (diperiksa di handler sebelum fungsi ini dipanggil).
+async function rab2627Data() {
   const { valueRanges, folders, folderError } = await rabSheetValues();
   const [rows2026, rows2027, statusRows] = valueRanges.map((v) => v.values || []);
   type Year = { rows: Record<string, unknown>[]; files: Record<string, unknown>[]; folder?: string };
   const out: Record<string, Record<string, Year>> = {};
   const byName = new Map<string, string[]>();
-  // kunci nama dihitung dari SEMUA client aktif agar nama ganda tidak bocor ke staf yang hanya memegang salah satunya
   const { data: everyClient, error: everyError } = await admin.from('marketing_clients').select('id,nama_client').eq('status', 'aktif').limit(2000);
   if (everyError) throw new Error('Client gagal dibaca');
   for (const c of everyClient || []) byName.set(rabClientKey(c.nama_client), [...(byName.get(rabClientKey(c.nama_client)) || []), String(c.id)]);
-  const allowed = new Set(clients.map((c) => String(c.id)));
   const slot = (name: unknown, year: string): Year | null => {
     const ids = byName.get(rabClientKey(name));
-    if (!ids || ids.length !== 1 || !allowed.has(ids[0])) return null; // nama ganda tidak ditebak
+    if (!ids || ids.length !== 1) return null; // nama ganda tidak ditebak
     out[ids[0]] ||= {};
     return (out[ids[0]][year] ||= { rows: [], files: [] });
   };
@@ -426,13 +405,16 @@ Deno.serve(async (request) => {
       : { data: [], error: null };
     return error ? response({ error: 'Pengaturan gagal dibaca' }, 500, origin) : response({ ok: true, self: membership, members, ai_ready: !!aiApiKey }, 200, origin);
   }
+  if ((data.action === 'rab2627_folder' || data.action === 'rab2627_data') && membership.role !== 'admin') {
+    return response({ error: 'Rekap RAB hanya untuk admin' }, 403, origin);
+  }
   if (data.action === 'rab2627_folder') {
     return response({ ok: true, url: rabFolderUrl.startsWith('https://drive.google.com/') ? rabFolderUrl : '' }, 200, origin);
   }
   if (data.action === 'rab2627_data') {
     if (!rabScriptUrl || !rabScriptSecret) return response({ error: 'Sambungan spreadsheet rekap belum diatur di server' }, 503, origin);
     try {
-      return response({ ok: true, ...await rab2627Data(membership.user_id, membership.role === 'admin') }, 200, origin);
+      return response({ ok: true, ...await rab2627Data() }, 200, origin);
     } catch (e) {
       console.error('rab2627_data', e instanceof Error ? e.message : e);
       return response({ error: 'Data rekap RAB belum dapat dibaca' }, 502, origin);

@@ -97,6 +97,7 @@ function showWorkspace(user) {
     activeClients = []; picAliases = []; memberOptions = []; priceRows = []; priceLoaded = false; showDbView('target'); renderActiveClients(); publishActiveClients(); picVisitRows = []; publishPicVisits(); publishOffers([], []);
     repitchRows = []; repitchLoaded = false; repitchError = ''; renderRepitch();
     rab2627Instance?.reset();
+    renewalRows = []; korlapPics = []; renewalLoaded = false; renewalError = ''; pengajuanInstance?.reset();
     visitCache = []; $('#visit-list').textContent = ''; $('#visit-saved').innerHTML = '<option value="">Pilih kunjungan</option>';
     publishVisitSnapshot();
     expenseCache = []; $('#expense-list').textContent = '';
@@ -162,7 +163,7 @@ $('#setup-form').addEventListener('submit', async (event) => {
   showWorkspace(currentUser);
 });
 
-const activeClientTabs = new Set(['clients', 'pic-visits', 'client-progress', 'repitch', 'rab-2627']);
+const activeClientTabs = new Set(['clients', 'pic-visits', 'client-progress', 'repitch', 'rab-2627', 'pengajuan']);
 const salesTabs = new Set(['visits', 'progress']);
 const pipelineTabs = new Set(['research', 'review', 'letters', 'manual-offer', 'price-simulation']);
 const databaseTabs = new Set(['leads']);
@@ -184,7 +185,7 @@ function showMobileHome() {
   $('#mobile-menu-home').classList.add('active');
 }
 function activateTab(tab, record = true) {
-  if (!$('#' + tab)?.classList.contains('panel') || (['dashboard', 'offer-recap', 'rab-recap-luar'].includes(tab) && !isAdmin())) tab = 'visits';
+  if (!$('#' + tab)?.classList.contains('panel') || (['dashboard', 'offer-recap', 'rab-recap-luar', 'rab-2627'].includes(tab) && !isAdmin())) tab = 'visits';
   $('#mobile-menu-home').classList.remove('active');
   if (tab === 'dashboard') { $('.hero').hidden = true; $('.ai-search-card').hidden = true; $('.tabs-main').hidden = true; }
   else { $('.tabs-main').hidden = false; if (isMobileViewport()) { $('.hero').hidden = true; $('.ai-search-card').hidden = true; } else { $('.hero').hidden = false; $('.ai-search-card').hidden = false; } }
@@ -239,7 +240,8 @@ function activateTab(tab, record = true) {
   if (tab === 'manual-offer') loadOffers();
   if (tab === 'price-simulation') { if (!priceLoaded) loadPrices(); else renderSimTable(); }
   if (tab === 'repitch') { if (!repitchLoaded) loadRepitch(); else renderRepitch(); }
-  if (tab === 'rab-2627') rab2627Page()?.open();
+  if (tab === 'rab-2627') { rab2627Page()?.open(); loadRenewals(); }
+  if (tab === 'pengajuan') { pengajuanPage()?.render(); loadRenewals(); }
   if (tab === 'rab-recap' || tab === 'rab-recap-summary' || tab === 'rab-recap-luar') loadRabRecap();
   if (tab === 'dashboard') renderWorkplanDashboard();
   if (tab === 'offer-recap') renderOfferRecap();
@@ -433,6 +435,7 @@ async function loadActiveClients() {
   renderActiveClients();
   publishActiveClients();
   if (!$('#rab-2627').hidden) rab2627Page()?.render();
+  if (!$('#pengajuan').hidden) { pengajuanPage()?.render(); loadRenewals(); }
 }
 function fillSelect(sel, label, values, keep) {
   const el = $(sel);
@@ -484,6 +487,9 @@ function renderActiveClients() {
   $('#ac-dashboard').hidden = !admin;
   $('#settings-menu-dashboard').hidden = !admin;
   $('#settings-menu-offer-recap').hidden = !admin;
+  // Rekap RAB hanya untuk admin; Pengajuan & Transaksi untuk PIC Korlap (admin ikut bisa memantau)
+  $('[data-tab="rab-2627"]').hidden = !admin;
+  $('[data-tab="pengajuan"]').hidden = !(admin || picAliases.some((a) => a.pic_role === 'korlap' && a.user_id === currentUser?.id));
   if (!admin) { $('#ac-alias-card').hidden = true; $('#ac-history-card').hidden = true; }
   const uniq = (fn) => [...new Set(rows.map(fn).filter(Boolean))].sort();
   fillSelect('#ac-branch', 'Semua cabang', uniq((r) => r.cabang), $('#ac-branch').value);
@@ -915,7 +921,10 @@ function rab2627Page() {
   if (!rab2627Instance && window.RayRab2627) rab2627Instance = window.RayRab2627.createPage({
     userId: () => currentUser?.id || null,
     clientsReady: () => activeClientLoaded,
-    clients: () => (isAdmin() ? activeClients.filter((r) => r.status === 'aktif') : myRepitchClients()),
+    clients: () => (isAdmin() ? activeClients.filter((r) => r.status === 'aktif') : []),
+    renewal: (id) => window.RayPengajuan?.describe(renewalOf(id)),
+    renewalError: () => renewalError,
+    renewalLoaded: () => renewalLoaded,
     loadFolder: async () => {
       const { data, error } = await invokeFn('marketing', { body: { action: 'rab2627_folder' } });
       return !error && data?.ok ? data.url : '';
@@ -928,6 +937,53 @@ function rab2627Page() {
   });
   return rab2627Instance;
 }
+// 6. Pengajuan & Transaksi (tampilan di pengajuan.js). Keputusan dipakai juga oleh dua kolom terakhir Rekap RAB.
+var renewalRows = [];
+var korlapPics = [];
+var renewalLoaded = false;
+var renewalError = '';
+var pengajuanInstance;
+function renewalOf(clientId) { return renewalRows.find((r) => r.client_id === clientId); }
+function korlapsOf(clientId) { return korlapPics.filter((p) => p.client_id === clientId).map((p) => p.alias); }
+function korlapClients() {
+  const live = activeClients.filter((r) => r.status === 'aktif');
+  if (isAdmin()) return live;
+  // dicocokkan lewat relasi PIC, bukan teks korlap_raw (nama PIC dua kata bisa terpecah)
+  const mine = new Set(picAliases.filter((a) => a.pic_role === 'korlap' && a.user_id === currentUser?.id).map((a) => a.alias));
+  return live.filter((r) => korlapsOf(r.id).some((alias) => mine.has(alias)));
+}
+async function loadRenewals() {
+  if (!client || !currentUser) return;
+  const requestedUserId = currentUser.id;
+  const [renewals, pics] = await Promise.all([
+    client.from('marketing_renewals').select('*').limit(2000),
+    client.from('marketing_client_pics').select('client_id,alias').eq('pic_role', 'korlap').limit(2000)
+  ]);
+  if (currentUser?.id !== requestedUserId) return;
+  const failed = renewals.error || pics.error;
+  renewalError = failed ? 'Data pengajuan belum dapat dimuat: ' + failed.message : '';
+  renewalRows = failed ? [] : renewals.data || [];
+  korlapPics = failed ? [] : pics.data || [];
+  renewalLoaded = true;
+  if (!$('#pengajuan').hidden) pengajuanPage()?.render();
+  if (!$('#rab-2627').hidden) rab2627Page()?.render();
+}
+async function saveRenewal(clientId, keterangan, metode) {
+  const { error } = await client.rpc('marketing_set_renewal', { p_client_id: clientId, p_keterangan: keterangan, p_metode: metode });
+  if (error) return error.message;
+  await loadRenewals();
+  return '';
+}
+function pengajuanPage() {
+  if (!pengajuanInstance && window.RayPengajuan) pengajuanInstance = window.RayPengajuan.createPage({
+    ready: () => activeClientLoaded && renewalLoaded,
+    error: () => activeClientError || renewalError,
+    isAdmin, clients: korlapClients, korlaps: korlapsOf, renewal: renewalOf, save: saveRenewal,
+    reload: loadActiveClients
+  });
+  return pengajuanInstance;
+}
+$('#rab2627-refresh').addEventListener('click', loadRenewals);
 $('#repitch-search').addEventListener('input', renderRepitch);
 $('#repitch-pic').addEventListener('input', renderRepitch);
 $('#repitch-refresh').addEventListener('click', loadRepitch);
@@ -2426,7 +2482,8 @@ async function loadSettings() {
   allMembers = data.members || [];
   memberOptions = (data.members || []).filter((m) => m.active !== false).map((m) => ({ user_id: m.user_id, display_name: m.display_name })).sort((a, b) => a.display_name.localeCompare(b.display_name));
   renderActiveClients();
-  existingStaffUsernames = (data.members || []).filter((member) => member.email?.endsWith(`@${staffLoginDomain}`))
+  if (!$('#pengajuan').hidden) pengajuanPage()?.render();
+  existingStaffUsernames =(data.members || []).filter((member) => member.email?.endsWith(`@${staffLoginDomain}`))
     .map((member) => member.email.split('@')[0]);
   $('#account-info').textContent = `${memberLabel(data.self)} · ${data.self.role === 'admin' ? 'Admin' : 'Staf'}`;
   $('#folder-url').value = data.self.drive_folder_url || '';

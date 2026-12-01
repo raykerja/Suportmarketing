@@ -423,7 +423,7 @@ th { color: var(--ray-muted); background: #f7faff; }
 }
 
 /* 5. Rekap RAB 2026-2027: tabel dua tingkat; prefix #workspace #rab-2627 agar menang atas aturan global input */
-#workspace #rab-2627 .ac-table { min-width: 1700px; border-collapse: collapse; }
+#workspace #rab-2627 .ac-table { min-width: 2000px; border-collapse: collapse; }
 #workspace #rab-2627 .ac-table th, #workspace #rab-2627 .ac-table td { border: 1px solid #dbe5f3; padding: 8px 7px; vertical-align: middle; }
 #workspace #rab-2627 .ac-table thead th { white-space: normal; height: 38px; }
 #workspace #rab-2627 .ac-table thead tr:nth-child(2) th { top: 38px; }
@@ -446,3 +446,30 @@ th { color: var(--ray-muted); background: #f7faff; }
 #rab2627-preview[open] { display: flex; flex-direction: column; }
 #rab2627-preview .r27-preview-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 #rab2627-preview iframe { flex: 1; width: 100%; border: 0; }
+#workspace #rab-2627 .r27-renewal { min-width: 150px; }
+#workspace #rab-2627 .r27-by { display: block; color: #667a70; margin-top: 3px; }
+/* 6. Pengajuan & Transaksi; di HP tiap lokasi menjadi satu kartu */
+.sub-tabs button[hidden] { display: none; }
+#workspace #pengajuan .ac-table { min-width: 900px; }
+#workspace #pengajuan td { vertical-align: middle; }
+#workspace #pengajuan .pj-lokasi { min-width: 220px; }
+#workspace #pengajuan .pj-lokasi small { display: block; color: #667a70; }
+#workspace #pengajuan td select { width: 100%; min-width: 190px; margin: 0; }
+#workspace #pengajuan .pj-muted { color: #8a96a8; }
+#workspace #pengajuan .pj-error { color: #a42a20; }
+#workspace #pengajuan tr.pj-perpanjangan td.num { box-shadow: inset 4px 0 0 #2e8b4e; }
+#workspace #pengajuan tr.pj-konfirmasi td.num { box-shadow: inset 4px 0 0 #d99a00; }
+#workspace #pengajuan tr.pj-putus td.num { box-shadow: inset 4px 0 0 #c0392b; }
+@media (max-width: 760px) {
+  #workspace #pengajuan .ac-table-wrap { max-height: none; overflow: visible; border: 0; }
+  #workspace #pengajuan .ac-table { min-width: 0; }
+  #workspace #pengajuan .ac-table, #workspace #pengajuan tbody, #workspace #pengajuan tr, #workspace #pengajuan td { display: block; width: 100%; box-sizing: border-box; }
+  #workspace #pengajuan thead, #workspace #pengajuan td.num { display: none; }
+  #workspace #pengajuan tr { border: 1px solid #dbe5f3; border-left: 5px solid #c3cede; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; background: #fff; }
+  #workspace #pengajuan tr.pj-perpanjangan { border-left-color: #2e8b4e; }
+  #workspace #pengajuan tr.pj-konfirmasi { border-left-color: #d99a00; }
+  #workspace #pengajuan tr.pj-putus { border-left-color: #c0392b; }
+  #workspace #pengajuan td { border: 0; padding: 5px 0; min-width: 0; white-space: normal; }
+  #workspace #pengajuan td[data-label]::before { content: attr(data-label); display: block; font-size: 11.5px; font-weight: 700; color: #55657d; margin-bottom: 4px; }
+  #workspace #pengajuan td.pj-note:empty { display: none; }
+}

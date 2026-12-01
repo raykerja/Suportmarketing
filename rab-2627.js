@@ -1,4 +1,5 @@
-// 5. Rekap RAB 2026-2027 (hanya baca): client dari database portal; hasil dan checklist dari spreadsheet yang diisi bot rekap-rab.
+// 5. Rekap RAB 2026-2027 (hanya baca, admin): client dari database portal; hasil dan checklist dari spreadsheet yang diisi bot rekap-rab;
+// dua kolom terakhir dari menu Pengajuan & Transaksi.
 (function (root) {
   'use strict';
   const YEARS = ['2026', '2027'];
@@ -73,7 +74,7 @@
   if (!root.document) return;
 
   // ---------------------------------------------------------------- tampilan
-  // Hanya baca. deps: clients() -> client aktif yang boleh dilihat akun, userId(), clientsReady(), loadBot()
+  // Hanya baca. deps: clients() -> client aktif (kosong bila bukan admin), userId(), clientsReady(), loadBot(), renewal(id), renewalLoaded(), renewalError()
   api.createPage = function (deps) {
     const $ = (s) => root.document.querySelector(s);
     let bot = {}, loaded = false, loading = false, botError = '', folderError = '', owner = null;
@@ -129,6 +130,14 @@
         + (c.mismatch ? '<small class="r27-stale">Jenis jasa kedua tahun berbeda</small>' : '');
     }
 
+    function renewalCells(row) {
+      if (!deps.renewalLoaded() || deps.renewalError()) return '<td><small>-</small></td><td><small>-</small></td>';
+      const info = deps.renewal(row.client.id);
+      const keterangan = info?.keterangan ? `${esc(info.keterangan)}<small class="r27-by">${esc(info.note)}</small>` : '<span class="r27-badge n">Belum diisi</span>';
+      const metode = info?.metode ? esc(info.metode) : info?.needsMethod ? '<span class="r27-badge y">Belum dipilih</span>' : '<small>-</small>';
+      return `<td class="r27-renewal">${keterangan}</td><td class="r27-renewal">${metode}</td>`;
+    }
+
     function render() {
       const clients = deps.clients();
       const picSelect = $('#rab2627-pic');
@@ -145,16 +154,17 @@
         && (wanted === 'all' || YEARS.some((y) => r.years[y].status === wanted)));
 
       const statusEl = $('#rab2627-status');
-      statusEl.textContent = !deps.clientsReady() ? 'Memuat daftar client…' : loading ? 'Memuat data rekap…' : botError ? 'Data rekap belum tersambung: ' + botError : `Menampilkan ${rows.length} lokasi.` + (folderError ? ' Peringatan: ' + folderError + '.' : '');
-      statusEl.classList.toggle('error', !!(botError || folderError));
+      statusEl.textContent = deps.renewalError() ? deps.renewalError() : !deps.clientsReady() ? 'Memuat daftar client…' : loading ? 'Memuat data rekap…' : botError ? 'Data rekap belum tersambung: ' + botError : `Menampilkan ${rows.length} lokasi.` + (folderError ? ' Peringatan: ' + folderError + '.' : '');
+      statusEl.classList.toggle('error', !!(botError || folderError || deps.renewalError()));
 
       const sub = '<th>Folder lokasi</th><th>Preview</th><th>Checklist</th>';
       const head = '<thead><tr><th rowspan="2">No</th><th rowspan="2">Lokasi</th><th colspan="3" class="r27-center">RAB 2026</th><th colspan="3" class="r27-center">RAB 2027</th>'
-        + '<th rowspan="2">Rekap perbandingan<br><small>total kontrak</small></th><th rowspan="2">PIC Admin</th><th rowspan="2">PIC Lapangan</th><th rowspan="2">PIC User</th></tr>'
+        + '<th rowspan="2">Rekap perbandingan<br><small>total kontrak</small></th><th rowspan="2">PIC Admin</th><th rowspan="2">PIC Lapangan</th><th rowspan="2">PIC User</th>'
+        + '<th rowspan="2">Keterangan perpanjangan</th><th rowspan="2">Metode perpanjangan</th></tr>'
         + `<tr>${sub}${sub}</tr></thead>`;
       const body = rows.map((r, i) => `<tr><td class="num">${esc(r.client.source_no ?? i + 1)}</td><td class="r27-name">${esc(r.client.nama_client)}</td>${yearCells(r, '2026')}${yearCells(r, '2027')}`
-        + `<td>${compareCell(r)}</td><td>${esc(r.client.admin_raw || '-')}</td><td>${esc(r.client.korlap_raw || '-')}</td><td>${esc(r.client.pic_user || '-')}</td></tr>`).join('');
-      $('#rab2627-table').innerHTML = head + `<tbody>${body || `<tr><td colspan="12" class="hint">${deps.clientsReady() ? 'Tidak ada lokasi yang cocok. Staf hanya melihat client yang PIC Admin-nya akun ini.' : ''}</td></tr>`}</tbody>`;
+        + `<td>${compareCell(r)}</td><td>${esc(r.client.admin_raw || '-')}</td><td>${esc(r.client.korlap_raw || '-')}</td><td>${esc(r.client.pic_user || '-')}</td>${renewalCells(r)}</tr>`).join('');
+      $('#rab2627-table').innerHTML = head + `<tbody>${body || `<tr><td colspan="14" class="hint">${deps.clientsReady() ? 'Tidak ada lokasi yang cocok.' : ''}</td></tr>`}</tbody>`;
     }
 
     $('#rab2627-search').addEventListener('input', render);
