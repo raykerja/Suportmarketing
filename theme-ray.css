@@ -456,6 +456,8 @@ th { color: var(--ray-muted); background: #f7faff; }
 #workspace #pengajuan .pj-lokasi { min-width: 220px; }
 #workspace #pengajuan .pj-lokasi small { display: block; color: #667a70; }
 #workspace #pengajuan td select { width: 100%; min-width: 220px; margin: 0; }
+#workspace #pengajuan .pj-alasan { min-width: 220px; }
+#workspace #pengajuan .pj-alasan textarea { width: 100%; min-width: 200px; resize: vertical; font: inherit; }
 #workspace #pengajuan .pj-muted { color: #8a96a8; }
 #workspace #pengajuan .pj-error { color: #a42a20; }
 #workspace #pengajuan tr.pj-perpanjangan td.num { box-shadow: inset 4px 0 0 #2e8b4e; }

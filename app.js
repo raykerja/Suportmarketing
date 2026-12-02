@@ -977,11 +977,17 @@ async function saveRenewal(clientId, keterangan, metode) {
   await loadRenewals();
   return '';
 }
+async function saveAlasanPutus(clientId, alasan) {
+  const { error } = await client.rpc('marketing_set_alasan_putus', { p_client_id: clientId, p_alasan: alasan });
+  if (error) return error.message;
+  await loadRenewals();
+  return '';
+}
 function pengajuanPage() {
   if (!pengajuanInstance && window.RayPengajuan) pengajuanInstance = window.RayPengajuan.createPage({
     ready: () => activeClientLoaded && renewalLoaded,
     error: () => activeClientError || renewalError,
-    isAdmin, special: aksesKhusus, clients: korlapClients, korlaps: korlapsOf, renewal: renewalOf, save: saveRenewal,
+    isAdmin, special: aksesKhusus, clients: korlapClients, korlaps: korlapsOf, renewal: renewalOf, save: saveRenewal, saveAlasan: saveAlasanPutus,
     reload: loadActiveClients
   });
   return pengajuanInstance;
