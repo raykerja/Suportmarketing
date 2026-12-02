@@ -185,7 +185,7 @@ function showMobileHome() {
   $('#mobile-menu-home').classList.add('active');
 }
 function activateTab(tab, record = true) {
-  if (!$('#' + tab)?.classList.contains('panel') || (['dashboard', 'offer-recap', 'rab-recap-luar'].includes(tab) && !isAdmin()) || (tab === 'rab-2627' && !canRab())) tab = 'visits';
+  if (!$('#' + tab)?.classList.contains('panel') || (['dashboard', 'offer-recap', 'rab-recap-luar'].includes(tab) && !isAdmin()) ) tab = 'visits';
   $('#mobile-menu-home').classList.remove('active');
   if (tab === 'dashboard') { $('.hero').hidden = true; $('.ai-search-card').hidden = true; $('.tabs-main').hidden = true; }
   else { $('.tabs-main').hidden = false; if (isMobileViewport()) { $('.hero').hidden = true; $('.ai-search-card').hidden = true; } else { $('.hero').hidden = false; $('.ai-search-card').hidden = false; } }
@@ -491,7 +491,7 @@ function renderActiveClients() {
   $('#settings-menu-dashboard').hidden = !admin;
   $('#settings-menu-offer-recap').hidden = !admin;
   // Rekap RAB untuk admin; Pengajuan & Transaksi untuk PIC Korlap (admin ikut bisa memantau); plus akun berakses khusus
-  $('[data-tab="rab-2627"]').hidden = !canRab();
+  $('[data-tab="rab-2627"]').hidden = !currentMember;
   $('[data-tab="pengajuan"]').hidden = !(canRab() || picAliases.some((a) => a.pic_role === 'korlap' && a.user_id === currentUser?.id));
   if (!admin) { $('#ac-alias-card').hidden = true; $('#ac-history-card').hidden = true; }
   const uniq = (fn) => [...new Set(rows.map(fn).filter(Boolean))].sort();
@@ -924,7 +924,7 @@ function rab2627Page() {
   if (!rab2627Instance && window.RayRab2627) rab2627Instance = window.RayRab2627.createPage({
     userId: () => currentUser?.id || null,
     clientsReady: () => activeClientLoaded,
-    clients: () => (canRab() ? activeClients.filter((r) => r.status === 'aktif') : []),
+    clients: () => activeClients.filter((r) => r.status === 'aktif'), // staf: RLS hanya memberi lokasinya sendiri
     renewal: (id) => window.RayPengajuan?.describe(renewalOf(id)),
     renewalError: () => renewalError,
     renewalLoaded: () => renewalLoaded,

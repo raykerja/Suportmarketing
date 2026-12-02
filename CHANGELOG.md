@@ -1,3 +1,8 @@
+VERSION: 2026-12-02 (Rekap RAB 2026-2027 terbuka untuk semua akun aktif)
+DATE: 2026-12-02
+CHANGED: Menu Rekap RAB 2026-2027 tampil untuk semua akun aktif (admin dan lapangan); Edge Function tidak lagi menolak non-admin dengan 403. Admin melihat semua lokasi; staf melihat lokasi yang PIC-nya dia (dibatasi RLS dan pemetaan PIC).
+NOTES: Edge Function BELUM di-deploy: sampai deploy, staf melihat menu tetapi server masih menjawab 403. Belum diuji login asli.
+
 VERSION: 2026-12-01 (Pengajuan: kolom PIC Admin)
 DATE: 2026-12-01
 CHANGED: Tabel Pengajuan & Transaksi mendapat kolom PIC Admin di sebelah kiri Keterangan perpanjangan (di HP tampil di dalam kartu lokasi).

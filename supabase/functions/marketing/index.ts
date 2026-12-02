@@ -419,9 +419,6 @@ Deno.serve(async (request) => {
       : { data: [], error: null };
     return error ? response({ error: 'Pengaturan gagal dibaca' }, 500, origin) : response({ ok: true, self: membership, members, ai_ready: !!aiApiKey }, 200, origin);
   }
-  if ((data.action === 'rab2627_folder' || data.action === 'rab2627_data') && membership.role !== 'admin' && membership.akses_khusus_rab !== true) {
-    return response({ error: 'Rekap RAB hanya untuk admin' }, 403, origin);
-  }
   if (data.action === 'rab2627_folder') {
     return response({ ok: true, url: rabFolderUrl.startsWith('https://drive.google.com/') ? rabFolderUrl : '' }, 200, origin);
   }
