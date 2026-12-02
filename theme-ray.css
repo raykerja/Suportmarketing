@@ -447,6 +447,7 @@ th { color: var(--ray-muted); background: #f7faff; }
 #rab2627-preview .r27-preview-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 #rab2627-preview iframe { flex: 1; width: 100%; border: 0; }
 #workspace #rab-2627 .r27-renewal { min-width: 150px; }
+#workspace #rab-2627 .r27-alasan { min-width: 220px; white-space: pre-wrap; }
 #workspace #rab-2627 .r27-by { display: block; color: #667a70; margin-top: 3px; }
 /* 6. Pengajuan & Transaksi; di HP tiap lokasi menjadi satu kartu */
 .sub-tabs button[hidden] { display: none; }

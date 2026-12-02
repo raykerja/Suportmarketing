@@ -1,3 +1,8 @@
+VERSION: 2026-12-02 (Rekap RAB: kolom keterangan apabila putus kontrak)
+DATE: 2026-12-02
+ADDED: Kolom "Keterangan apabila putus kontrak" di sebelah kanan Metode perpanjangan pada Rekap RAB 2026-2027 (hanya baca): menampilkan alasan yang diisi di Pengajuan & Transaksi untuk lokasi berketerangan Putus kontrak; lencana "Belum diisi" bila alasan kosong, "-" untuk lokasi lain.
+NOTES: Hanya perubahan web, tanpa migrasi. Belum diuji di browser/HP dengan login asli.
+
 VERSION: 2026-12-02 (Pengajuan: alasan putus kontrak)
 DATE: 2026-12-02
 ADDED: Kolom "Alasan putus kontrak" di Pengajuan & Transaksi: kotak teks (maks 500 karakter) muncul pada lokasi berketerangan Putus kontrak, bisa diisi PIC Korlap lokasi itu, akun berakses khusus, atau admin; tersimpan otomatis saat kotak ditinggalkan. Migrasi `20261202_marketing_renewals_alasan_putus.sql` (kolom `alasan_putus`, fungsi `marketing_set_alasan_putus`; berpindah ke keterangan lain mengosongkan alasan).
