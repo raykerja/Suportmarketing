@@ -1,7 +1,7 @@
 VERSION: 2026-12-02 (Pengajuan: alasan putus kontrak)
 DATE: 2026-12-02
 ADDED: Kolom "Alasan putus kontrak" di Pengajuan & Transaksi: kotak teks (maks 500 karakter) muncul pada lokasi berketerangan Putus kontrak, bisa diisi PIC Korlap lokasi itu, akun berakses khusus, atau admin; tersimpan otomatis saat kotak ditinggalkan. Migrasi `20261202_marketing_renewals_alasan_putus.sql` (kolom `alasan_putus`, fungsi `marketing_set_alasan_putus`; berpindah ke keterangan lain mengosongkan alasan).
-NOTES: BELUM LIVE: migrasi belum diterapkan ke produksi dan belum di-push. Diuji di produksi dalam transaksi dibatalkan: 7/7 pemeriksaan sesuai (korlap, admin, staf lain ditolak, bukan putus ditolak, alasan terhapus saat ganti keterangan, >500 karakter ditolak, anon ditolak); jumlah baris tidak berubah. Tampilan belum diuji di browser/HP.
+NOTES: Migrasi diterapkan ke produksi 2026-12-02 (kolom dan fungsi terverifikasi; anon tanpa izin eksekusi); web di-push ke main. Diuji di produksi dalam transaksi dibatalkan: 7/7 pemeriksaan sesuai (korlap, admin, staf lain ditolak, bukan putus ditolak, alasan terhapus saat ganti keterangan, >500 karakter ditolak, anon ditolak); jumlah baris tidak berubah. Tampilan belum diuji di browser/HP.
 
 VERSION: 2026-12-02 (Rekap RAB 2026-2027 terbuka untuk semua akun aktif)
 DATE: 2026-12-02
