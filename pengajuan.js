@@ -14,7 +14,7 @@
       putus: row?.keterangan === 'putus',
       metode: row?.keterangan === 'perpanjangan' ? (METODE[row.metode] || '') : '',
       needsMethod: row?.keterangan === 'perpanjangan' && !METODE[row.metode],
-      alasan: row?.keterangan === 'putus' ? String(row.alasan_putus || '') : '',
+      alasan: keterangan ? String(row.alasan_putus || '') : '',
       note: keterangan ? [row.updated_by_name, when(row.updated_at)].filter(Boolean).join(' · ') : ''
     };
   }
@@ -53,9 +53,9 @@
       const metode = row?.keterangan === 'perpanjangan'
         ? `<select data-pj-metode="${id}" aria-label="Metode perpanjangan ${esc(client.nama_client)}"${off}>${options(METODE, row.metode, 'Pilih metode…')}</select>`
         : '<small class="pj-muted">Muncul bila diperpanjang</small>';
-      const alasan = row?.keterangan === 'putus'
-        ? `<textarea data-pj-alasan="${id}" rows="2" maxlength="500" placeholder="Tulis alasan client putus kontrak…" aria-label="Alasan putus kontrak ${esc(client.nama_client)}"${off}>${esc(info.alasan)}</textarea>`
-        : '<small class="pj-muted">Muncul bila putus kontrak</small>';
+      const alasan = info.keterangan
+        ? `<textarea data-pj-alasan="${id}" rows="2" maxlength="500" placeholder="${info.putus ? 'Tulis alasan client putus kontrak…' : 'Tulis keterangan…'}" aria-label="Keterangan ${esc(client.nama_client)}"${off}>${esc(info.alasan)}</textarea>`
+        : '<small class="pj-muted">Pilih keterangan perpanjangan dulu</small>';
       const note = saving.has(client.id) ? '<small>Menyimpan…</small>'
         : failed.has(client.id) ? `<small class="pj-error">Gagal disimpan: ${esc(failed.get(client.id))}</small>`
         : info.note ? `<small>${esc(info.note)}</small>` : '';
@@ -63,7 +63,7 @@
         + `<td class="pj-lokasi"><strong>${esc(client.nama_client)}</strong><small>${esc([client.cabang, client.korlap_raw && 'Korlap: ' + client.korlap_raw].filter(Boolean).join(' · '))}</small></td>`
         + `<td class="pj-admin" data-label="PIC Admin">${esc(client.admin_raw || '-')}</td>`
         + `<td data-label="Keterangan perpanjangan"><select data-pj-keterangan="${id}" aria-label="Keterangan perpanjangan ${esc(client.nama_client)}"${off}>${options(KETERANGAN, row?.keterangan, 'Belum diisi')}</select></td>`
-        + `<td data-label="Metode perpanjangan">${metode}</td><td class="pj-alasan" data-label="Alasan putus kontrak">${alasan}</td><td class="pj-note">${note}</td></tr>`;
+        + `<td data-label="Metode perpanjangan">${metode}</td><td class="pj-alasan" data-label="Keterangan">${alasan}</td><td class="pj-note">${note}</td></tr>`;
     }
 
     function render() {
@@ -95,7 +95,7 @@
       statusEl.textContent = deps.error() || (deps.ready() ? `Menampilkan ${rows.length} lokasi. Pilihan tersimpan otomatis.` : 'Memuat lokasi…');
       statusEl.classList.toggle('error', !!deps.error());
       const empty = !deps.ready() ? '' : mine.length ? 'Tidak ada lokasi yang cocok.' : 'Belum ada lokasi untuk akun ini. Hubungi admin untuk memeriksa pembagian korlap.';
-      $('#pj-table').innerHTML = '<thead><tr><th>No</th><th>Lokasi</th><th>PIC Admin</th><th>Keterangan perpanjangan</th><th>Metode perpanjangan</th><th>Alasan putus kontrak</th><th>Terakhir diubah</th></tr></thead>'
+      $('#pj-table').innerHTML = '<thead><tr><th>No</th><th>Lokasi</th><th>PIC Admin</th><th>Keterangan perpanjangan</th><th>Metode perpanjangan</th><th>Keterangan</th><th>Terakhir diubah</th></tr></thead>'
         + `<tbody>${rows.map((c, i) => line(c, i + 1)).join('') || `<tr><td colspan="7" class="hint pj-empty">${empty}</td></tr>`}</tbody>`;
     }
 
@@ -112,7 +112,7 @@
       const first = event.target.closest('[data-pj-keterangan]');
       const second = event.target.closest('[data-pj-metode]');
       const third = event.target.closest('[data-pj-alasan]');
-      if (third) save(third.dataset.pjAlasan, 'putus', '', third.value);
+      if (third) save(third.dataset.pjAlasan, '', '', third.value);
       else if (first) {
         const id = first.dataset.pjKeterangan;
         const old = deps.renewal(id);

@@ -135,7 +135,7 @@
       const info = deps.renewal(row.client.id);
       const keterangan = info?.keterangan ? `${esc(info.keterangan)}<small class="r27-by">${esc(info.note)}</small>` : '<span class="r27-badge n">Belum diisi</span>';
       const metode = info?.metode ? esc(info.metode) : info?.needsMethod ? '<span class="r27-badge y">Belum dipilih</span>' : '<small>-</small>';
-      return `<td class="r27-renewal">${keterangan}</td><td class="r27-renewal">${metode}</td><td class="r27-renewal r27-alasan">${info?.putus ? (info.alasan ? esc(info.alasan) : '<span class="r27-badge y">Belum diisi</span>') : '<small>-</small>'}</td>`;
+      return `<td class="r27-renewal">${keterangan}</td><td class="r27-renewal">${metode}</td><td class="r27-renewal r27-alasan">${info?.alasan ? esc(info.alasan) : info?.putus ? '<span class="r27-badge y">Belum diisi</span>' : '<small>-</small>'}</td>`;
     }
 
     function render() {
@@ -160,7 +160,7 @@
       const sub = '<th>Folder lokasi</th><th>Preview</th><th>Checklist</th>';
       const head = '<thead><tr><th rowspan="2">No</th><th rowspan="2">Lokasi</th><th colspan="3" class="r27-center">RAB 2026</th><th colspan="3" class="r27-center">RAB 2027</th>'
         + '<th rowspan="2">Rekap perbandingan<br><small>total kontrak</small></th><th rowspan="2">PIC Admin</th><th rowspan="2">PIC Lapangan</th><th rowspan="2">PIC User</th>'
-        + '<th rowspan="2">Keterangan perpanjangan</th><th rowspan="2">Metode perpanjangan</th><th rowspan="2">Keterangan apabila putus kontrak</th></tr>'
+        + '<th rowspan="2">Keterangan perpanjangan</th><th rowspan="2">Metode perpanjangan</th><th rowspan="2">Keterangan</th></tr>'
         + `<tr>${sub}${sub}</tr></thead>`;
       // baris putus kontrak ditandai merah
       const mark = (r) => (deps.renewalLoaded() && !deps.renewalError() && deps.renewal(r.client.id)?.putus ? ' class="r27-putus"' : '');
