@@ -1,7 +1,7 @@
 VERSION: 2026-12-10 (Pengajuan: kolom Keterangan untuk semua pilihan)
 DATE: 2026-12-10
 CHANGED: Kolom "Alasan putus kontrak" (Pengajuan & Transaksi) dan "Keterangan apabila putus kontrak" (Rekap RAB) menjadi "Keterangan"; kotak teks berlaku untuk semua pilihan keterangan perpanjangan dan isinya tidak terhapus saat pilihan diganti. Migrasi `20261210_marketing_renewals_keterangan_umum.sql`.
-NOTES: Web di-push ke main. Migrasi BELUM diterapkan saat push: sampai dijalankan, menyimpan keterangan untuk pilihan selain Putus kontrak ditolak server. Diuji lokal (PGlite dan render data contoh), belum diuji di produksi.
+NOTES: Web di-push ke main. Migrasi dijalankan pemilik di SQL Editor 2026-12-10 (Success), sesudah push. Diuji lokal (PGlite dan render data contoh), belum diuji di produksi.
 
 VERSION: 2026-12-02 (Rekap RAB: kolom keterangan apabila putus kontrak)
 DATE: 2026-12-02
