@@ -44,7 +44,9 @@
       if (id && !found.has(id)) found.set(id, { id, name: 'File RAB' });
     }
     const list = [...found.values()].sort((a, b) => a.id.localeCompare(b.id));
+    // nominal belum muncul (total kontrak kosong) = belum selesai dicek, walau file sudah ada
     const complete = status === 'ok' && rows.every((r) => Number.isFinite(r.totalKontrak));
+    if (status === 'ok' && !complete) status = 'wait';
     return {
       status,
       files: list,
@@ -115,8 +117,8 @@
       const preview = info.files.length
         ? info.files.map((f, i) => `<button type="button" class="r27-view" data-r27-file="${esc(f.id)}" data-r27-name="${esc(f.name)}" data-r27-title="${esc(`${row.client.nama_client} - RAB ${y} - ${f.name}`)}">Lihat${info.files.length > 1 ? ' ' + (i + 1) : ''}</button>`).join(' ')
         : '<small>-</small>';
-      // hanya tampilan: dicentang bila bot sudah mencatat file RAB (RAB sudah dibuat); label menunjukkan hasil pemeriksaannya
-      const check = `<input type="checkbox" disabled aria-label="RAB ${y} ${esc(row.client.nama_client)} sudah dibuat" data-r27-check="${y}"${known && info.files.length ? ' checked' : ''}>`
+      // hanya tampilan: dicentang bila file RAB ada di Drive DAN nominal total kontrak sudah muncul; file ada tapi nominal belum = tidak dicentang, label "Menunggu cek"
+      const check = `<input type="checkbox" disabled aria-label="RAB ${y} ${esc(row.client.nama_client)} sudah dibuat" data-r27-check="${y}"${known && info.files.length && info.total !== null ? ' checked' : ''}>`
         + (known ? `<span class="r27-badge ${tone}">${esc(label)}</span>` : '<span class="r27-badge n">Data bot belum ada</span>');
       return `<td>${folder}</td><td class="r27-center">${preview}</td><td class="r27-center">${check}</td>`;
     }
