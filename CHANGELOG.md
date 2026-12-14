@@ -1,3 +1,8 @@
+VERSION: 2026-12-14 (Rekap RAB: aturan checklist)
+DATE: 2026-12-14
+CHANGED: Kolom Checklist per tahun dicentang hanya bila file RAB ada di Drive DAN nominal total kontrak sudah muncul. File ada tetapi nominal belum muncul: tidak dicentang, label "Menunggu cek". Tanpa file: tidak dicentang, label "Belum ada".
+NOTES: Hanya perubahan web (rab-2627.js, versi berkas ?v=20261214-1), tanpa migrasi. Diuji dengan data contoh di Node; belum diuji di browser dengan login admin.
+
 VERSION: 2026-12-10 (Pengajuan: kolom Keterangan untuk semua pilihan)
 DATE: 2026-12-10
 CHANGED: Kolom "Alasan putus kontrak" (Pengajuan & Transaksi) dan "Keterangan apabila putus kontrak" (Rekap RAB) menjadi "Keterangan"; kotak teks berlaku untuk semua pilihan keterangan perpanjangan dan isinya tidak terhapus saat pilihan diganti. Migrasi `20261210_marketing_renewals_keterangan_umum.sql`.

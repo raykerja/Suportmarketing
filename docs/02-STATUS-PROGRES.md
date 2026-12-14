@@ -23,6 +23,7 @@ Arti penanda:
 | Link folder `RAB 2026`/`RAB 2027` per lokasi + preview file Excel | 🟡 | Apps Script `rab2627-baca` (deployment @3) + Edge Function `marketing` v33. Pencocokan 274/274 client diuji dengan data asli (baca saja); belum dicoba login asli, preview di browser, dan HP |
 | Pemindaian Drive terjadwal tiap 10 menit, 06.00-20.00 WIB | 🟡 | Pemicu terpasang dan pemindaian manual berhasil (548 folder, 71 detik); jalan otomatis belum diperiksa (menu Eksekusi di editor) |
 | Hasil periksa dan total kontrak | 🟡 | Dari sheet rekap yang diisi bot; bot belum dipasang |
+| Aturan Checklist (14 Des): dicentang bila file ada dan nominal muncul; file ada tanpa nominal = "Menunggu cek" | 🟡 | Tayang (commit 77385f8); diuji data contoh, belum dengan login admin |
 
 Tindak lanjut: uji login asli; periksa izin berbagi sheet rekap dan folder RAB (berisi anggaran); secret server `RAB2627_SHEET_ID` sudah tidak dipakai; cabut token Supabase di laptop setelah selesai.
 
