@@ -1,3 +1,8 @@
+VERSION: 2026-12-14b (Rekap RAB: nominal tampil lebih awal)
+DATE: 2026-12-14
+CHANGED: Total kontrak per tahun ditampilkan begitu semua baris RAB tahun itu punya TOTAL KONTRAK, tanpa menunggu bot mencentang. Status baru "Nominal sudah ada" (dicentang) di tabel dan filter. Perlu diperbaiki / Perlu dicek manual tetap tidak dicentang tetapi nominalnya tampil.
+NOTES: Hanya web (rab-2627.js, index.html ?v=20261214-2), tanpa migrasi. Diuji data contoh; belum diuji dengan login admin.
+
 VERSION: 2026-12-14 (Rekap RAB: aturan checklist)
 DATE: 2026-12-14
 CHANGED: Kolom Checklist per tahun dicentang hanya bila file RAB ada di Drive DAN nominal total kontrak sudah muncul. File ada tetapi nominal belum muncul: tidak dicentang, label "Menunggu cek". Tanpa file: tidak dicentang, label "Belum ada".
