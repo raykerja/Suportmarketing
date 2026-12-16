@@ -54,6 +54,8 @@ function doPost(e) {
 var JENIS_FOLDER = 'application/vnd.google-apps.folder';
 var JENIS_SHEET = 'application/vnd.google-apps.spreadsheet';
 var MENIT_JADWAL = 10;
+// Satu pindaian = 548 permintaan UrlFetch. Tiap 10 menit menghabiskan jatah harian akun, jadi cukup sekali sejam.
+var MENIT_PINDAI = 60;
 var JAM_MULAI = 6, JAM_SELESAI = 20; // WIB; di luar jam ini tidak memindai (hemat kuota harian)
 var JAM_SUSUN_ULANG = 6; // susunan folder (PIC, lokasi, tahun) dibaca ulang tiap sekian jam; isi file tiap jadwal
 
@@ -169,7 +171,7 @@ function jamWib(tanggal) {
 function peringatanUsang(waktu, sekarang) {
   var jam = jamWib(sekarang);
   var menit = Math.round((sekarang.getTime() - waktu) / 60000);
-  if (jam > JAM_MULAI && jam < JAM_SELESAI && menit > 3 * MENIT_JADWAL) return 'daftar file Drive belum diperbarui sejak ' + menit + ' menit lalu';
+  if (jam > JAM_MULAI && jam < JAM_SELESAI && menit > 3 * MENIT_PINDAI) return 'daftar file Drive belum diperbarui sejak ' + menit + ' menit lalu';
   return '';
 }
 
@@ -182,6 +184,10 @@ function perbaruiDaftar(paksa) {
   try {
     var mulai = Date.now();
     var prop = PropertiesService.getScriptProperties();
+    // dihitung dari percobaan terakhir, supaya pindaian yang gagal pun tidak diulang tiap 10 menit
+    var coba = Number(prop.getProperty('TERAKHIR_COBA') || 0);
+    if (!paksa && mulai - coba < (MENIT_PINDAI - 5) * 60000) return null;
+    prop.setProperty('TERAKHIR_COBA', String(mulai));
     var akar = prop.getProperty('RAB_FOLDER_ID');
     if (!akar) throw new Error('RAB_FOLDER_ID belum diisi');
     var lama = null;
