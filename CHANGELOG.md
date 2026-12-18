@@ -1,3 +1,8 @@
+VERSION: 2026-12-18 (Pengajuan: saringan PIC Admin)
+DATE: 2026-12-18
+ADDED: Saringan "PIC Admin" di Pengajuan & Transaksi; ringkasan angka mengikuti saringan.
+NOTES: Hanya web (pengajuan.js, app.js, index.html, theme-ray.css), tanpa migrasi dan tanpa perubahan hak akses. Diuji lokal dengan daftar 274 lokasi; belum diuji dengan login asli.
+
 VERSION: 2026-12-14b (Rekap RAB: nominal tampil lebih awal)
 DATE: 2026-12-14
 CHANGED: Total kontrak per tahun ditampilkan begitu semua baris RAB tahun itu punya TOTAL KONTRAK, tanpa menunggu bot mencentang. Status baru "Nominal sudah ada" (dicentang) di tabel dan filter. Perlu diperbaiki / Perlu dicek manual tetap tidak dicentang tetapi nominalnya tampil.

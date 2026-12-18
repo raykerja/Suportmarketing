@@ -987,7 +987,7 @@ function pengajuanPage() {
   if (!pengajuanInstance && window.RayPengajuan) pengajuanInstance = window.RayPengajuan.createPage({
     ready: () => activeClientLoaded && renewalLoaded,
     error: () => activeClientError || renewalError,
-    isAdmin, special: aksesKhusus, clients: korlapClients, korlaps: korlapsOf, renewal: renewalOf, save: saveRenewal, saveAlasan: saveAlasanPutus,
+    isAdmin, special: aksesKhusus, clients: korlapClients, korlaps: korlapsOf, admins: adminTokens, renewal: renewalOf, save: saveRenewal, saveAlasan: saveAlasanPutus,
     reload: loadActiveClients
   });
   return pengajuanInstance;

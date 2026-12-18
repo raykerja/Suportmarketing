@@ -25,13 +25,13 @@
   </script>
   <script>if (location.hostname === 'marketing.raykerja.cloud' && location.protocol !== 'https:') location.replace('https://' + location.host + location.pathname + location.search + location.hash);</script>
   <link rel="stylesheet" href="style.css?v=20261023-3">
-  <link rel="stylesheet" href="theme-ray.css?v=20261202-2">
+  <link rel="stylesheet" href="theme-ray.css?v=20261218-1">
   <script src="config.js"></script>
   <script defer src="clients-preview.js?v=20261009-3"></script>
   <script defer src="vendor/read-excel-file-9.3.10.min.js"></script>
-  <script defer src="pengajuan.js?v=20261210-1"></script>
+  <script defer src="pengajuan.js?v=20261218-1"></script>
   <script defer src="rab-2627.js?v=20261214-2"></script>
-  <script type="module" src="app.js?v=20261202-1"></script>
+  <script type="module" src="app.js?v=20261218-1"></script>
   <script defer src="pwa.js?v=20261010-1"></script>
 </head>
 <body>
@@ -275,7 +275,7 @@
       <section id="pengajuan" class="panel" hidden>
         <div class="card"><div class="section-head"><div><p class="eyebrow">TINDAK LANJUT KORLAP</p><h2>Pengajuan &amp; Transaksi 2027</h2><p class="hint">Tindak lanjuti penawaran perpanjangan 2027 per lokasi. Bila memilih perpanjangan kontrak, pilih juga metodenya.</p><p id="pj-scope" class="hint"></p></div><div class="actions"><button id="pj-refresh" type="button">Muat ulang</button></div></div>
           <div id="pj-summary" class="progress-summary" aria-label="Ringkasan pengajuan"></div>
-          <div class="client-filters"><label>Cari lokasi<input id="pj-search" type="search" placeholder="Nama lokasi"></label><label id="pj-korlap-wrap" hidden>PIC Korlap<select id="pj-korlap"><option value="all">Semua korlap</option></select></label><label>Keterangan<select id="pj-filter"><option value="all">Semua</option><option value="kosong">Belum diisi</option><option value="perpanjangan">Perpanjangan kontrak</option><option value="tanpa-metode">Perpanjangan, metode belum dipilih</option><option value="konfirmasi">Perlu dikonfirmasi</option><option value="putus">Putus kontrak</option></select></label></div>
+          <div class="client-filters"><label>Cari lokasi<input id="pj-search" type="search" placeholder="Nama lokasi"></label><label id="pj-admin-wrap" hidden>PIC Admin<select id="pj-admin"><option value="all">Semua admin</option></select></label><label id="pj-korlap-wrap" hidden>PIC Korlap<select id="pj-korlap"><option value="all">Semua korlap</option></select></label><label>Keterangan<select id="pj-filter"><option value="all">Semua</option><option value="kosong">Belum diisi</option><option value="perpanjangan">Perpanjangan kontrak</option><option value="tanpa-metode">Perpanjangan, metode belum dipilih</option><option value="konfirmasi">Perlu dikonfirmasi</option><option value="putus">Putus kontrak</option></select></label></div>
           <p id="pj-status" class="hint" role="status"></p>
           <div class="table-wrap ac-table-wrap"><table id="pj-table" class="ac-table"></table></div>
         </div>

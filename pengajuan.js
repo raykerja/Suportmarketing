@@ -35,7 +35,7 @@
   if (!root.document) return;
 
   // ---------------------------------------------------------------- tampilan
-  // deps: ready(), error(), isAdmin(), special(), clients() -> lokasi akun ini, korlaps(clientId) -> alias[], renewal(clientId), save(clientId, keterangan, metode), saveAlasan(clientId, teks), reload()
+  // deps: ready(), error(), isAdmin(), special(), clients() -> lokasi akun ini, korlaps(clientId) -> alias[], admins(client) -> nama[], renewal(clientId), save(clientId, keterangan, metode), saveAlasan(clientId, teks), reload()
   api.createPage = function (deps) {
     const $ = (s) => root.document.querySelector(s);
     const saving = new Set();
@@ -77,14 +77,22 @@
       $('#pj-korlap-wrap').hidden = !admin && aliases.length <= 1;
       $('#pj-scope').textContent = admin ? 'Akun admin: menampilkan semua lokasi aktif.' : deps.special() ? 'Menampilkan lokasi aktif yang PIC Admin atau PIC Korlap-nya akun ini.' : 'Menampilkan lokasi aktif yang PIC Korlap-nya akun ini.';
 
+      const adminSelect = $('#pj-admin');
+      const admins = [...new Set(mine.flatMap((c) => deps.admins(c)))].sort();
+      const keepAdmin = adminSelect.value;
+      adminSelect.innerHTML = '<option value="all">Semua admin</option>' + admins.map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+      adminSelect.value = admins.includes(keepAdmin) ? keepAdmin : 'all';
+      $('#pj-admin-wrap').hidden = !admin && admins.length <= 1;
+
       const byKorlap = korlapSelect.value === 'all' ? mine : mine.filter((c) => deps.korlaps(c.id).includes(korlapSelect.value));
-      const counts = summarize(byKorlap, deps.renewal);
+      const byPic = adminSelect.value === 'all' ? byKorlap : byKorlap.filter((c) => deps.admins(c).includes(adminSelect.value));
+      const counts = summarize(byPic, deps.renewal);
       $('#pj-summary').innerHTML = [['Total lokasi', counts.total], ['Belum diisi', counts.kosong], ['Perpanjangan', counts.perpanjangan], ['Perlu dikonfirmasi', counts.konfirmasi], ['Putus kontrak', counts.putus], ['Metode belum dipilih', counts.tanpaMetode]]
         .map(([label, n]) => `<div><strong>${n}</strong><small>${label}</small></div>`).join('');
 
       const q = $('#pj-search').value.trim().toLocaleLowerCase('id');
       const wanted = $('#pj-filter').value;
-      const rows = byKorlap.filter((c) => {
+      const rows = byPic.filter((c) => {
         const key = deps.renewal(c.id)?.keterangan || 'kosong';
         if (q && !(c.nama_client || '').toLocaleLowerCase('id').includes(q)) return false;
         if (wanted === 'tanpa-metode') return describe(deps.renewal(c.id)).needsMethod;
@@ -121,9 +129,10 @@
     });
     $('#pj-search').addEventListener('input', render);
     $('#pj-korlap').addEventListener('change', render);
+    $('#pj-admin').addEventListener('change', render);
     $('#pj-filter').addEventListener('change', render);
     $('#pj-refresh').addEventListener('click', () => { failed.clear(); deps.reload(); });
 
-    return { render, reset() { saving.clear(); failed.clear(); $('#pj-table').innerHTML = ''; $('#pj-summary').innerHTML = ''; $('#pj-search').value = ''; $('#pj-filter').value = 'all'; } };
+    return { render, reset() { saving.clear(); failed.clear(); $('#pj-table').innerHTML = ''; $('#pj-summary').innerHTML = ''; $('#pj-search').value = ''; $('#pj-admin').value = 'all'; $('#pj-filter').value = 'all'; } };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

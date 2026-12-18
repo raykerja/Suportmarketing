@@ -484,3 +484,4 @@ th { color: var(--ray-muted); background: #f7faff; }
   #workspace #pengajuan .ac-table tbody tr.pj-putus { background: #fde5e3; border: 2px solid #c0392b; border-left-width: 5px; }
   #workspace #pengajuan .ac-table tbody tr.pj-putus td { border: 0; background: transparent; }
 }
+@media (min-width: 901px) { #workspace #pengajuan .client-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
